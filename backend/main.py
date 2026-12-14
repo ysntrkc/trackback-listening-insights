@@ -74,9 +74,16 @@ def get_token_from_request(authorization: str = Header(None)):
 def spotify_get(token_data: Dict[str, Any], path: str, params: Optional[dict] = None):
     """GET a Spotify API endpoint with the user's access token"""
     headers = {"Authorization": f"Bearer {token_data['access_token']}"}
-    r = requests.get(
-        f"{API_BASE_URL}{path}", headers=headers, params=params, timeout=SPOTIFY_TIMEOUT
-    )
+    try:
+        r = requests.get(
+            f"{API_BASE_URL}{path}",
+            headers=headers,
+            params=params,
+            timeout=SPOTIFY_TIMEOUT,
+        )
+    except requests.RequestException:
+        # Slow or unreachable Spotify is a gateway error, not an auth failure
+        raise HTTPException(status_code=502, detail="Spotify API unreachable")
     if r.status_code != 200:
         raise HTTPException(status_code=r.status_code, detail="Spotify API error")
     return r.json()
@@ -98,17 +105,10 @@ def root():
 
 
 @app.get("/init")
-def init(authorization: str = Header(None)):
+def init(token_data=Depends(get_token_from_request)):
     """Check if user is logged in and return minimal profile information"""
-    try:
-        user_data = spotify_get(get_token_from_request(authorization), "/me")
-    except HTTPException:
-        return JSONResponse(
-            status_code=401,
-            content=create_response(
-                status="error", message="Not authenticated", data=None
-            ),
-        )
+    # Spotify errors keep their own status: only a 401 means the login is gone
+    user_data = spotify_get(token_data, "/me")
     profile_data = {
         "display_name": user_data.get("display_name"),
         "profile_image": first_image(user_data.get("images")),
