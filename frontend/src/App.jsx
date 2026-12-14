@@ -10,7 +10,9 @@ import Loading from './components/Loading';
 import AuthCallback from './components/AuthCallback';
 import { Privacy, Terms } from './components/Legal';
 import { useAuth } from './context/AuthContext';
-import { PUBLIC_PATHS } from './utils/api';
+import { useFile } from './context/FileContext';
+import { FileTop, Years } from './components/FileViews';
+import { isPublicPath } from './utils/api';
 
 function App() {
   const { isLoggedIn, loading } = useAuth();
@@ -18,16 +20,18 @@ function App() {
 
   // Auth route detection
   const isAuthRoute = location.pathname === '/auth';
-  const showNav = isLoggedIn && !isAuthRoute;
+  // A loaded file gets its own tabs on the /file pages, with or without a Spotify login
+  const fileNav = Boolean(useFile().history) && location.pathname.startsWith('/file');
+  const showNav = fileNav || (isLoggedIn && !isAuthRoute);
 
   // Public pages do not wait for the login check
-  if (loading && !isAuthRoute && !PUBLIC_PATHS.includes(location.pathname)) {
+  if (loading && !isAuthRoute && !isPublicPath(location.pathname)) {
     return <Loading />;
   }
 
   return (
     <div className={`app${showNav ? ' has-tabs' : ''}`}>
-      {showNav && <Navigation />}
+      {showNav && <Navigation file={fileNav} />}
       <div className="container">
         <Routes>
           {/* Auth callback route - highest priority and always accessible */}
@@ -37,6 +41,9 @@ function App() {
           <Route path="/terms" element={<Terms />} />
           {/* File mode needs no login: the file never leaves the browser */}
           <Route path="/file" element={<FileMode />} />
+          <Route path="/file/years" element={<Years />} />
+          <Route path="/file/tracks" element={<FileTop kind="tracks" />} />
+          <Route path="/file/artists" element={<FileTop kind="artists" />} />
 
           {/* Regular app routes */}
           {isLoggedIn ? (

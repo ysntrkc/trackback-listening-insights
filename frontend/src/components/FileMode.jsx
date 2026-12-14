@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useFile } from '../context/FileContext';
 import Loading from './Loading';
+import { Summary } from './FileViews';
 import '../styles/TopList.css';
 import '../styles/FileMode.css';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
-const date = (t) => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
 
 const Upload = ({ error, readFiles, readDemo }) => {
   const [over, setOver] = useState(false);
@@ -77,35 +77,6 @@ const Upload = ({ error, readFiles, readDemo }) => {
   );
 };
 
-// Shown once the file is read; the views of the history come next
-const Loaded = ({ history, demo, forget }) => {
-  const plays = history.t.length;
-  const count = (kind) => history.items.filter((i) => i.kind === kind).length;
-  return (
-    <>
-      <h1 className="page-title">{demo ? 'Made-up history' : 'Your Spotify history'}</h1>
-      <section className="jcard file-loaded" aria-label="File read">
-        <h2 className="jcard-label">{demo ? 'Made-up data' : 'File read'}</h2>
-        <div className="file-body">
-          <p>
-            {plays.toLocaleString()} plays from {date(history.t[0])} to {date(history.t[plays - 1])}:{' '}
-            {count('track').toLocaleString()} different tracks and {count('episode').toLocaleString()} podcast
-            episodes.
-          </p>
-          <p className="file-note">
-            {demo
-              ? 'None of these tracks exist: they show what TrackBack does with a real file.'
-              : 'It stays in this tab only. Closing or reloading the tab forgets it.'}
-          </p>
-          <button type="button" className="btn btn-secondary" onClick={forget}>
-            {demo ? 'Back to upload' : 'Forget this file'}
-          </button>
-        </div>
-      </section>
-    </>
-  );
-};
-
 const FileMode = () => {
   const file = useFile();
   return (
@@ -116,7 +87,7 @@ const FileMode = () => {
           <p>Reading your files…</p>
         </div>
       ) : file.history ? (
-        <Loaded {...file} />
+        <Summary />
       ) : (
         <Upload {...file} />
       )}
