@@ -40,28 +40,37 @@ const isExtended = (r) => r && typeof r === 'object' && 'ts' in r;
 // Parsed JSON files -> { items, t, ms, item }: one row per play, oldest first, in typed arrays
 // so a 10-year history stays small. items[item[i]] is what play i was.
 export const collect = (files) => {
-  const records = files.filter(Array.isArray).flat();
+  const lists = files.filter(Array.isArray);
   // Account data repeats the last year of the extended history: use it only on its own
-  const extended = records.filter(isExtended);
+  const extended = lists.map((list) => list.filter(isExtended));
+  const sources = extended.some((list) => list.length) ? extended : lists;
   const items = [];
   const ids = new Map();
-  const seen = new Set();
-  const rows = [];
-  for (const record of extended.length ? extended : records) {
-    const p = toPlay(record);
-    if (!p) continue;
-    const key = p.uri || `${p.kind}\n${p.name}\n${p.by}`;
-    let id = ids.get(key);
-    if (id === undefined) {
-      id = items.push({ kind: p.kind, name: p.name, by: p.by, album: p.album, uri: p.uri }) - 1;
-      ids.set(key, id);
+  // play key -> the most times one file has it. Within a file every row is a real play
+  // (account data times are per minute, so two short plays can match); across files the
+  // same rows are the same plays, from a file added twice or two exports that overlap.
+  const plays = new Map();
+  for (const list of sources) {
+    const counts = new Map();
+    for (const record of list) {
+      const p = toPlay(record);
+      if (!p) continue;
+      const key = p.uri || `${p.kind}\n${p.name}\n${p.by}`;
+      let id = ids.get(key);
+      if (id === undefined) {
+        id = items.push({ kind: p.kind, name: p.name, by: p.by, album: p.album, uri: p.uri }) - 1;
+        ids.set(key, id);
+      }
+      const playKey = `${p.t}|${id}|${p.ms}`;
+      const seen = counts.get(playKey);
+      if (seen) seen.count += 1;
+      else counts.set(playKey, { row: [p.t, p.ms, id], count: 1 });
     }
-    // The same file added twice, or two exports that overlap
-    const playKey = `${p.t}|${id}|${p.ms}`;
-    if (seen.has(playKey)) continue;
-    seen.add(playKey);
-    rows.push([p.t, p.ms, id]);
+    for (const [playKey, entry] of counts) {
+      if ((plays.get(playKey)?.count ?? 0) < entry.count) plays.set(playKey, entry);
+    }
   }
+  const rows = [...plays.values()].flatMap(({ row, count }) => Array(count).fill(row));
   rows.sort((a, b) => a[0] - b[0]);
   return {
     items,

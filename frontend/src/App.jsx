@@ -10,6 +10,7 @@ import Loading from './components/Loading';
 import AuthCallback from './components/AuthCallback';
 import { Privacy, Terms } from './components/Legal';
 import { useAuth } from './context/AuthContext';
+import { PUBLIC_PATHS } from './utils/api';
 
 function App() {
   const { isLoggedIn, loading } = useAuth();
@@ -19,7 +20,8 @@ function App() {
   const isAuthRoute = location.pathname === '/auth';
   const showNav = isLoggedIn && !isAuthRoute;
 
-  if (loading && !isAuthRoute) {
+  // Public pages do not wait for the login check
+  if (loading && !isAuthRoute && !PUBLIC_PATHS.includes(location.pathname)) {
     return <Loading />;
   }
 

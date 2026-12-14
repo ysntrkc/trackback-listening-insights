@@ -47,6 +47,13 @@ test('collect: oldest first, one item per track, duplicates dropped, extended wi
   assert.equal(collect([basic]).t.length, 1);
 });
 
+test('collect: two plays in the same minute of one file both count, a repeated file does not', () => {
+  const skip = { endTime: '2024-03-01 10:00', artistName: 'Band', trackName: 'Song', msPlayed: 0 };
+  assert.equal(collect([[skip, skip]]).t.length, 2);
+  assert.equal(collect([[skip, skip], [skip, skip]]).t.length, 2);
+  assert.equal(collect([[skip, skip], [skip]]).t.length, 2);
+});
+
 test('only history files are opened from the ZIP', () => {
   assert.ok(isHistoryFile('Spotify Extended Streaming History/Streaming_History_Audio_2019-2020_3.json'));
   assert.ok(isHistoryFile('Spotify Account Data/StreamingHistory_music_0.json'));

@@ -3,11 +3,12 @@
 import { unzipSync, strFromU8 } from 'fflate';
 import { collect, demoRecords, isHistoryFile } from './history.js';
 
-const parse = (bytes) => {
+// A damaged history file stops the import: a silent gap would show a wrong history
+const parse = (bytes, name) => {
   try {
     return JSON.parse(strFromU8(bytes));
   } catch {
-    return null;
+    throw new Error(`${name.split('/').pop()} is damaged or is not a JSON file. Download your data again from Spotify, or leave this file out.`);
   }
 };
 
@@ -22,9 +23,9 @@ const read = async (files) => {
       } catch {
         throw new Error(`${file.name} could not be opened as a ZIP file.`);
       }
-      parsed.push(...Object.values(entries).map(parse));
+      parsed.push(...Object.entries(entries).map(([name, data]) => parse(data, name)));
     } else {
-      parsed.push(parse(bytes));
+      parsed.push(parse(bytes, file.name));
     }
   }
   return parsed;
