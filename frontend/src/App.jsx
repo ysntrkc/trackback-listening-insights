@@ -15,14 +15,15 @@ function App() {
 
   // Auth route detection
   const isAuthRoute = location.pathname === '/auth';
+  const showNav = isLoggedIn && !isAuthRoute;
 
   if (loading && !isAuthRoute) {
     return <Loading />;
   }
 
   return (
-    <div className="app">
-      {isLoggedIn && !isAuthRoute && <Navigation />}
+    <div className={`app${showNav ? ' has-tabs' : ''}`}>
+      {showNav && <Navigation />}
       <div className="container">
         <Routes>
           {/* Auth callback route - highest priority and always accessible */}
@@ -41,6 +42,11 @@ function App() {
           )}
         </Routes>
       </div>
+      <footer className="site-footer">
+        <a href="https://github.com/ysntrkc/trackback-listening-insights" target="_blank" rel="noopener noreferrer">
+          Source code on GitHub
+        </a>
+      </footer>
     </div>
   );
 }

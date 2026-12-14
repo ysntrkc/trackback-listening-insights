@@ -9,7 +9,7 @@ const TopArtists = () => {
 
   return (
     <div className="top-items-container">
-      <h1 className="page-title">Your Top Artists</h1>
+      <h1 className="page-title">Your top artists</h1>
       
       <TimeRangeSelector value={timeRange} onChange={setTimeRange} />
       
