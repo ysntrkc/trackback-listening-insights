@@ -52,6 +52,16 @@
   padding: 12px 28px;
 }
 
+.login-legal {
+  margin-top: 16px;
+  font-size: 15px;
+}
+
+.login-legal a {
+  display: inline-block;
+  padding-block: 4px;
+}
+
 .login-note {
   margin-top: 20px;
   font-size: 14px;

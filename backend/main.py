@@ -10,8 +10,13 @@ import jwt
 import time
 from urllib.parse import urlencode
 from typing import Any, Dict, Literal, Optional
+import logging
 
 load_dotenv()
+
+# nginx already logs requests and keeps them 14 days (see the privacy policy);
+# uvicorn's access log would keep client IPs in the journal with no time limit
+logging.getLogger("uvicorn.access").disabled = True
 
 # Fail at startup: a missing value otherwise breaks login in confusing ways
 # (e.g. redirects to "None/auth"), and an empty SECRET_KEY lets anyone sign tokens
@@ -50,10 +55,8 @@ API_BASE_URL = "https://api.spotify.com/v1"
 SPOTIFY_TIMEOUT = 10
 STATE_COOKIE = "oauth_state"
 
-# Scopes for Spotify API access
+# Only what the app shows: Personal-tier apps get no data for user-read-email/private
 SCOPES = [
-    "user-read-private",
-    "user-read-email",
     "user-top-read",
 ]
 
@@ -218,10 +221,8 @@ def get_profile(token_data=Depends(get_token_from_request)):
 
     profile_data = {
         "display_name": user_data.get("display_name"),
-        "email": user_data.get("email"),
         "profile_image": first_image(user_data.get("images")),
         "spotify_url": user_data.get("external_urls", {}).get("spotify"),
-        "followers": user_data.get("followers", {}).get("total"),
     }
 
     return create_response(message="Profile retrieved successfully", data=profile_data)

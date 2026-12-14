@@ -60,3 +60,34 @@
   min-height: 44px;
   font-weight: 700;
 }
+
+.profile-attribution {
+  margin-top: 20px;
+}
+
+.disconnect {
+  max-width: 600px;
+  margin: 24px auto 0;
+  padding: clamp(20px, 5vw, 32px);
+  border: 2px dashed var(--rule);
+  border-radius: 8px;
+}
+
+.disconnect h2 {
+  font-size: 28px;
+  margin-bottom: 12px;
+}
+
+.disconnect ol {
+  padding-left: 1.3em;
+  margin-bottom: 12px;
+}
+
+.disconnect li {
+  margin-bottom: 6px;
+}
+
+.disconnect p {
+  color: var(--lead);
+  margin-bottom: 16px;
+}

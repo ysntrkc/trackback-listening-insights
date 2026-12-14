@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import Login from './components/Login';
 import Profile from './components/Profile';
 import TopTracks from './components/TopTracks';
@@ -7,6 +7,7 @@ import TopArtists from './components/TopArtists';
 import Navigation from './components/Navigation';
 import Loading from './components/Loading';
 import AuthCallback from './components/AuthCallback';
+import { Privacy, Terms } from './components/Legal';
 import { useAuth } from './context/AuthContext';
 
 function App() {
@@ -28,6 +29,9 @@ function App() {
         <Routes>
           {/* Auth callback route - highest priority and always accessible */}
           <Route path="/auth" element={<AuthCallback />} />
+          {/* Legal pages must be readable before login */}
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
 
           {/* Regular app routes */}
           {isLoggedIn ? (
@@ -43,6 +47,9 @@ function App() {
         </Routes>
       </div>
       <footer className="site-footer">
+        <Link to="/">TrackBack</Link>
+        <Link to="/privacy">Privacy policy</Link>
+        <Link to="/terms">Terms of use</Link>
         <a href="https://github.com/ysntrkc/trackback-listening-insights" target="_blank" rel="noopener noreferrer">
           Source code on GitHub
         </a>
