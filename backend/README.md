@@ -50,13 +50,17 @@ This is a FastAPI application that allows users to view their Spotify statistics
 
 ### Authentication
 - `GET /login` - Redirects to Spotify login
-- `GET /callback` - Handles OAuth callback from Spotify
+- `GET /callback` - Handles the OAuth callback: puts a 1-hour session token in the URL fragment and the refresh token in an httpOnly cookie (6 months)
+- `POST /refresh` - Swaps the refresh cookie for a new session token (401 when Spotify ends the login)
+- `POST /logout` - Deletes the refresh cookie
 
 ### User Data
 - `GET /init` - Quick authentication check and basic profile info
-- `GET /profile` - Get detailed user profile information
+- `GET /profile` - Display name, profile picture and Spotify link
 
-### Statistics
+### Listening
+- `GET /now-playing` - The track playing now, or `null` when nothing (or a podcast) plays
+- `GET /recently-played` - The last 50 plays with their time
 - `GET /top-tracks` - Get user's top tracks
 - `GET /top-artists` - Get user's top artists
 
@@ -90,14 +94,15 @@ Common error scenarios:
 - The application uses FastAPI's automatic API documentation
 - Access interactive API docs at `/docs` or `/redoc`
 - CORS is configured to allow requests from the frontend URL
-- JWT tokens are sent in the URL fragment and stored in the browser's localStorage
+- Session JWTs are sent in the URL fragment and stored in the browser's localStorage; the refresh token stays in an httpOnly cookie scoped to the API path
+- Tests: `pip install pytest "httpx<0.28"`, then `pytest`
 
 ## Troubleshooting
 
 1. If authentication fails:
    - Verify your Spotify application credentials
    - Check if redirect URI matches exactly
-   - Ensure all required scopes are enabled in Spotify Dashboard
+   - On Spotify's Personal tier, make sure the user is added in the Spotify Dashboard (5 users at most)
 
 2. For "Invalid token" errors:
    - Try logging in again
