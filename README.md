@@ -10,7 +10,7 @@ Live at **https://trackback.ysntrkc.dev**. Spotify login is invite-only: Spotify
 - **Top tracks and artists:** last 4 weeks, 6 months and year (Spotify calculates "year" from about 1 year of data); side by side on wide screens
 - **Stays logged in** for up to 6 months, Spotify's limit for refresh tokens
 - **Phone and desktop:** bottom tab bar on phones, top bar on wide screens, light and dark theme
-- **Private by design:** no database, no analytics, no third-party requests (fonts are self-hosted). The privacy policy and terms of use are in the app
+- **Private by design:** no database, no analytics, no trackers. Besides TrackBack itself, your browser only talks to Spotify, which serves the cover art and profile pictures; fonts are self-hosted. The privacy policy and terms of use are in the app
 
 ## Project Structure
 
