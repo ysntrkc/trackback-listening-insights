@@ -73,4 +73,9 @@ If you want to use this application or have any questions, feel free to contact 
 
 ## License
 
-[MIT](LICENSE)
+The code is [MIT](LICENSE). Two kinds of files in this repository are not covered by it:
+
+- **Spotify logos** (`frontend/public/spotify/`): Spotify's trademarks, from Spotify's design kit. They are here only to credit Spotify as the source of the data, as Spotify's design guidelines require. Spotify's terms, not the MIT license, govern their use.
+- **Fonts** (`frontend/public/fonts/`): Barlow Condensed and Atkinson Hyperlegible, under the SIL Open Font License 1.1 (license texts next to the fonts).
+
+TrackBack is not affiliated with, endorsed or sponsored by Spotify.
