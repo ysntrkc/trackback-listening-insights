@@ -51,7 +51,8 @@ const handleResponse = async (response) => {
   if (response.ok && data.status === 'success') {
     return data;
   }
-  throw new Error(data.message || 'Something went wrong');
+  // status lets a page tell a missing permission (403) from other failures
+  throw Object.assign(new Error(data.message || 'Something went wrong'), { status: response.status });
 };
 
 // One renewal at a time: the three lists load together and would each get a 401
@@ -81,12 +82,13 @@ const getAuthHeaders = () => {
 };
 
 export const api = {
-  get: async (endpoint, params = {}) => {
+  // live: skip the 5-minute cache, for data that changes while the page is open
+  get: async (endpoint, params = {}, { live = false } = {}) => {
     const queryString = new URLSearchParams(params).toString();
     const url = queryString ? `${endpoint}?${queryString}` : endpoint;
     const cacheKey = `spotify-api:${url}`;
 
-    const cachedData = getFromSessionStorage(cacheKey);
+    const cachedData = !live && getFromSessionStorage(cacheKey);
     if (cachedData) {
       return cachedData.data;
     }
@@ -101,7 +103,7 @@ export const api = {
       else if (renewal === 'error') throw new Error('Could not renew your session. Try again in a minute.');
     }
     const data = await handleResponse(response);
-    if (started === generation) saveToSessionStorage(cacheKey, data);
+    if (!live && started === generation) saveToSessionStorage(cacheKey, data);
     return data;
   },
 

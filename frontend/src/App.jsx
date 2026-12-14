@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import Login from './components/Login';
 import Profile from './components/Profile';
 import TopList from './components/TopList';
+import NowPlaying from './components/NowPlaying';
 import Navigation from './components/Navigation';
 import Loading from './components/Loading';
 import AuthCallback from './components/AuthCallback';
@@ -35,10 +36,11 @@ function App() {
           {/* Regular app routes */}
           {isLoggedIn ? (
             <>
+              <Route path="/now" element={<NowPlaying />} />
               <Route path="/top-tracks" element={<TopList kind="tracks" />} />
               <Route path="/top-artists" element={<TopList kind="artists" />} />
               <Route path="/profile" element={<Profile />} />
-              <Route path="*" element={<Navigate to="/top-tracks" replace />} />
+              <Route path="*" element={<Navigate to="/now" replace />} />
             </>
           ) : (
             <Route path="*" element={<Login />} />

@@ -1,0 +1,93 @@
+.now-grid {
+  display: grid;
+  gap: 20px;
+  max-width: 720px;
+}
+
+@media (min-width: 1024px) {
+  .now-grid {
+    max-width: none;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+
+  .now-card {
+    position: sticky;
+    top: calc(var(--bar-h) + 16px);
+  }
+}
+
+.now-body {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+}
+
+/* Cover art as delivered: no crop, no overlay; 8px corners at this size */
+.now-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.now-title {
+  font: 700 clamp(26px, 4vw, 34px)/1.05 var(--cond);
+  overflow-wrap: anywhere;
+}
+
+.now-artist {
+  margin: 4px 0 16px;
+  color: var(--lead);
+  overflow-wrap: anywhere;
+}
+
+.now-open {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+@media (min-width: 1024px) {
+  .now-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .now-img {
+    max-width: 300px;
+  }
+}
+
+.day-head {
+  padding: 10px 16px 6px;
+  font: 700 15px/1.2 var(--body);
+  color: var(--lead);
+}
+
+.day-group + .day-group {
+  border-top: 1px solid var(--rule);
+}
+
+/* Wide enough for "11:40 PM" where the locale uses a 12-hour clock */
+.play-row {
+  grid-template-columns: 4.4em 40px minmax(0, 1fr) auto;
+}
+
+.play-time {
+  white-space: nowrap;
+  text-align: right;
+  font: 600 18px/1 var(--cond);
+  font-variant-numeric: tabular-nums;
+  color: var(--lead);
+}
+
+.reconsent {
+  max-width: 560px;
+  padding: 20px;
+}
+
+.reconsent p {
+  margin-bottom: 16px;
+}
