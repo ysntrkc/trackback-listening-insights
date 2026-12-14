@@ -85,11 +85,27 @@ const getAuthHeaders = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+const withQuery = (endpoint, params) => {
+  const queryString = new URLSearchParams(params).toString();
+  return queryString ? `${endpoint}?${queryString}` : endpoint;
+};
+
+// Sends a request; after a 401 it renews the session once and sends it again
+const sendRenewing = async (url, init = {}) => {
+  const send = () => fetch(`${BACKEND_URL}${url}`, { ...init, headers: getAuthHeaders() });
+  const response = await send();
+  if (response.status !== 401) return response;
+  const renewal = await renewSession();
+  if (renewal === 'ok') return send();
+  // Spotify or our server is down: keep the login, let the user retry
+  if (renewal === 'error') throw new Error('Could not renew your session. Try again in a minute.');
+  return response;
+};
+
 export const api = {
   // live: skip the 5-minute cache, for data that changes while the page is open
   get: async (endpoint, params = {}, { live = false } = {}) => {
-    const queryString = new URLSearchParams(params).toString();
-    const url = queryString ? `${endpoint}?${queryString}` : endpoint;
+    const url = withQuery(endpoint, params);
     const cacheKey = `spotify-api:${url}`;
 
     const cachedData = !live && getFromSessionStorage(cacheKey);
@@ -98,18 +114,14 @@ export const api = {
     }
 
     const started = generation;
-    const send = () => fetch(`${BACKEND_URL}${url}`, { headers: getAuthHeaders() });
-    let response = await send();
-    if (response.status === 401) {
-      const renewal = await renewSession();
-      if (renewal === 'ok') response = await send();
-      // Spotify or our server is down: keep the login, let the user retry
-      else if (renewal === 'error') throw new Error('Could not renew your session. Try again in a minute.');
-    }
-    const data = await handleResponse(response);
+    const data = await handleResponse(await sendRenewing(url));
     if (!live && started === generation) saveToSessionStorage(cacheKey, data);
     return data;
   },
+
+  // A change on Spotify's side: never cached. Our backend answers 401 before it calls
+  // Spotify, so sending again after a renewal cannot do the change twice.
+  post: async (endpoint, params = {}) => handleResponse(await sendRenewing(withQuery(endpoint, params), { method: 'POST' })),
 
   // Deletes the refresh cookie; the caller clears the rest of the session.
   // A renewal still running could set the cookie again, so /logout waits for it.
