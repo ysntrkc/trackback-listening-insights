@@ -4,6 +4,7 @@ import '../styles/Navigation.css';
 import { useAuth } from '../context/AuthContext';
 
 const LINKS = [
+  ['/now', 'Now'],
   ['/top-tracks', 'Top tracks'],
   ['/top-artists', 'Top artists'],
   ['/profile', 'Profile'],
@@ -15,7 +16,7 @@ const Navigation = () => {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link to="/top-tracks" className="brand">
+        <Link to="/now" className="brand">
           <img src="/logo.svg" alt="" width="32" height="32" />
           <span>TrackBack</span>
         </Link>

@@ -21,10 +21,12 @@ export const Privacy = () => (
     <p>When you log in with Spotify, you allow TrackBack to read:</p>
     <ul>
       <li>your Spotify display name, profile picture and profile link;</li>
-      <li>your top tracks and top artists for the last 4 weeks, 6 months and year.</li>
+      <li>your top tracks and top artists for the last 4 weeks, 6 months and year;</li>
+      <li>the track you are playing now and the last 50 tracks you played.</li>
     </ul>
     <p>
       TrackBack asks Spotify for this data each time you open a page, only to show it back to you.
+      While the Now playing page is open and visible, it asks again every 30 seconds.
       It does not read your email address, followers, playlists or anything else.
     </p>
 
