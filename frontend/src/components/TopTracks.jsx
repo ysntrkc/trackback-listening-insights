@@ -2,6 +2,7 @@ import React from 'react';
 import { useTopItems } from '../utils/useTopItems';
 import Loading from './Loading';
 import TimeRangeSelector from './TimeRangeSelector';
+import SpotifyAttribution from './SpotifyAttribution';
 import '../styles/TopItems.css';
 
 const TopTracks = () => {
@@ -9,7 +10,10 @@ const TopTracks = () => {
 
   return (
     <div className="top-items-container">
-      <h1 className="page-title">Your top tracks</h1>
+      <div className="page-head">
+        <h1 className="page-title">Your top tracks</h1>
+        <SpotifyAttribution />
+      </div>
       
       <TimeRangeSelector value={timeRange} onChange={setTimeRange} />
 
