@@ -10,14 +10,14 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' };
 
 // Asks Spotify every 30 s, and only while the tab is visible (Terms IV.2.4.2: no needless calls)
 const useNowPlaying = () => {
-  const [state, setState] = useState({ track: null, loading: true, error: null });
+  const [state, setState] = useState({ track: null, loading: true, error: null, polls: 0 });
 
   useEffect(() => {
     let timer;
     let stopped = false;
     const load = () =>
       api.get('/now-playing', {}, { live: true })
-        .then((r) => !stopped && setState({ track: r.data, loading: false, error: null }))
+        .then((r) => !stopped && setState((s) => ({ track: r.data, loading: false, error: null, polls: s.polls + 1 })))
         .catch((error) => !stopped && setState((s) => ({ ...s, loading: false, error })));
     const restart = () => {
       clearInterval(timer);
@@ -38,9 +38,11 @@ const useNowPlaying = () => {
   return state;
 };
 
-// Reloads when the playing track changes: the one before it has just joined the history
-const useRecentPlays = (nowKey) => {
+// Reloads when the playing track changes: the one before it has just joined the history.
+// After a failure it also retries on each successful now-playing poll.
+const useRecentPlays = (nowKey, polls) => {
   const [state, setState] = useState({ plays: [], loading: true, error: null });
+  const retry = state.error ? polls : 0;
 
   useEffect(() => {
     if (nowKey === null) return undefined;
@@ -49,7 +51,7 @@ const useRecentPlays = (nowKey) => {
       .then((r) => !ignore && setState({ plays: r.data.plays, loading: false, error: null }))
       .catch((error) => !ignore && setState((s) => ({ ...s, loading: false, error })));
     return () => { ignore = true; };
-  }, [nowKey]);
+  }, [nowKey, retry]);
 
   return state;
 };
@@ -92,12 +94,30 @@ const NowCard = ({ track, loading, error }) => (
         <div className="now-text">
           <p className="now-title">{track.name}</p>
           <p className="now-artist">{track.artist}</p>
-          <a href={track.spotify_url} {...ext} className="btn btn-primary now-open">Open in Spotify</a>
+          {track.spotify_url && (
+            <a href={track.spotify_url} {...ext} className="btn btn-primary now-open">Open in Spotify</a>
+          )}
         </div>
       </div>
     )}
   </section>
 );
+
+// A local file has no Spotify page: its row is plain text
+const PlayRow = ({ play, children }) =>
+  play.spotify_url ? (
+    <a
+      href={play.spotify_url}
+      {...ext}
+      className="rank-row play-row"
+      aria-label={`${time(play.at)}: ${play.name}, ${play.artist}. Open in Spotify`}
+    >
+      {children}
+      <span className="rank-open" aria-hidden="true">Open</span>
+    </a>
+  ) : (
+    <div className="rank-row play-row">{children}</div>
+  );
 
 const RecentList = ({ plays, loading, error }) => (
   <section className="jcard" aria-label="Recently played">
@@ -115,12 +135,7 @@ const RecentList = ({ plays, loading, error }) => (
           <ol className="rank-list">
             {group.plays.map((play) => (
               <li key={play.played_at}>
-                <a
-                  href={play.spotify_url}
-                  {...ext}
-                  className="rank-row play-row"
-                  aria-label={`${time(play.at)}: ${play.name}, ${play.artist}. Open in Spotify`}
-                >
+                <PlayRow play={play}>
                   <time className="play-time" dateTime={play.played_at}>{time(play.at)}</time>
                   {play.image ? (
                     <img src={play.image} alt="" className="rank-img" width="40" height="40" loading="lazy" />
@@ -131,8 +146,7 @@ const RecentList = ({ plays, loading, error }) => (
                     <span className="rank-title">{play.name}</span>
                     <span className="rank-sub">{play.artist}</span>
                   </span>
-                  <span className="rank-open" aria-hidden="true">Open</span>
-                </a>
+                </PlayRow>
               </li>
             ))}
           </ol>
@@ -144,7 +158,8 @@ const RecentList = ({ plays, loading, error }) => (
 
 const NowPlaying = () => {
   const now = useNowPlaying();
-  const recent = useRecentPlays(now.loading ? null : now.track?.spotify_url ?? 'none');
+  const nowKey = now.loading ? null : now.track ? now.track.spotify_url ?? now.track.name : 'none';
+  const recent = useRecentPlays(nowKey, now.polls);
 
   // Logins from before this page existed lack its Spotify permissions
   if ([now.error, recent.error].some((e) => e?.status === 403)) {

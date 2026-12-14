@@ -317,11 +317,12 @@ def get_profile(token_data=Depends(get_token_from_request)):
 
 
 def track_row(track: Dict[str, Any]) -> Dict[str, Any]:
+    # Local files play as tracks too, but have no Spotify link or cover
     return {
         "name": track["name"],
-        "artist": ", ".join(artist["name"] for artist in track["artists"]),
-        "image": list_image(track["album"]["images"]),
-        "spotify_url": track["external_urls"]["spotify"],
+        "artist": ", ".join(artist["name"] for artist in track.get("artists") or []),
+        "image": list_image((track.get("album") or {}).get("images")),
+        "spotify_url": (track.get("external_urls") or {}).get("spotify"),
     }
 
 
