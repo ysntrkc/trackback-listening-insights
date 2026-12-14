@@ -40,8 +40,9 @@ const saveToSessionStorage = (key, data) => {
 };
 
 const handleResponse = async (response) => {
-  // An expired or invalid token cannot recover: drop it and go back to login
-  if (response.status === 401 && localStorage.getItem('auth_token')) {
+  // An expired, invalid or missing token (e.g. logout in another tab) cannot recover:
+  // drop it and go back to login. No loop: without a token the login page sends no requests.
+  if (response.status === 401) {
     localStorage.removeItem('auth_token');
     clearCache();
     window.location.assign('/');
