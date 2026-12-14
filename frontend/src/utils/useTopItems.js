@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { api } from './api';
 
-// Loads a top list (tracks or artists) for the chosen time range
-export const useTopItems = (endpoint, key) => {
+// Loads one top list (tracks or artists) for one time range
+export const useTopItems = (endpoint, key, timeRange) => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [timeRange, setTimeRange] = useState('medium_term');
 
   useEffect(() => {
     // Ignore a slow response that arrives after the user picked another range
@@ -20,5 +19,5 @@ export const useTopItems = (endpoint, key) => {
     return () => { ignore = true; };
   }, [endpoint, key, timeRange]);
 
-  return { items, loading, error, timeRange, setTimeRange };
+  return { items, loading, error };
 };
