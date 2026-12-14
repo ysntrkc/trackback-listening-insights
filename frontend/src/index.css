@@ -171,6 +171,19 @@ th {
   margin: 12px 0;
 }
 
+/* Clear space around the Spotify logo: half the icon height */
+.spotify-attribution {
+  display: inline-flex;
+  padding: 12px;
+  margin: -12px;
+}
+
+.spotify-attribution img {
+  display: block;
+  width: 88px;
+  height: auto;
+}
+
 .site-footer {
   max-width: 1200px;
   margin: 0 auto;

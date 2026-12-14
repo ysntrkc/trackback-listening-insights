@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../utils/api';
 import Loading from './Loading';
+import SpotifyAttribution from './SpotifyAttribution';
+import { useAuth } from '../context/AuthContext';
 import '../styles/Profile.css';
 
 const Profile = () => {
+  const { logout } = useAuth();
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -59,23 +62,9 @@ const Profile = () => {
         </div>
         
         <div className="profile-details">
-          {profileData.email && (
-            <div className="detail-item">
-              <span className="detail-label">Email:</span>
-              <span className="detail-value">{profileData.email}</span>
-            </div>
-          )}
-          
-          {profileData.followers != null && (
-            <div className="detail-item">
-              <span className="detail-label">Followers:</span>
-              <span className="detail-value">{profileData.followers.toLocaleString()}</span>
-            </div>
-          )}
-          
           {profileData.spotify_url && (
             <div className="detail-item">
-              <span className="detail-label">Spotify Profile:</span>
+              <span className="detail-label">Spotify profile</span>
               <a 
                 href={profileData.spotify_url}
                 target="_blank"
@@ -87,7 +76,24 @@ const Profile = () => {
             </div>
           )}
         </div>
+        <div className="profile-attribution"><SpotifyAttribution /></div>
       </div>
+
+      <section className="disconnect">
+        <h2>Disconnect TrackBack</h2>
+        <ol>
+          <li>Log out. This deletes your session from this browser.</li>
+          <li>
+            Open{' '}
+            <a href="https://www.spotify.com/account/apps/" target="_blank" rel="noopener noreferrer">
+              spotify.com/account/apps
+            </a>
+            , find TrackBack and select <strong>Remove access</strong>.
+          </li>
+        </ol>
+        <p>TrackBack stores none of your Spotify data, so nothing is left behind.</p>
+        <button onClick={logout} className="btn btn-logout">Log out</button>
+      </section>
     </div>
   );
 };

@@ -41,6 +41,12 @@ A web application that allows users to view their Spotify listening statistics, 
 
 4. Visit `http://localhost:5173` to use the application
 
+## Working with Spotify data
+
+Spotify's Developer Terms (IV.4) forbid putting Spotify Content, including real listening data, into AI-assisted development tools. Use made-up data for tests, fixtures and debugging.
+
+The app requests only the `user-top-read` scope and stores nothing on the server. See the in-app privacy policy (`/privacy`) and terms of use (`/terms`).
+
 ## Deployment
 
 Production runs at https://trackback.ysntrkc.dev on a single Ubuntu server: nginx serves the built frontend and proxies `/api/` to the FastAPI backend (systemd service `spotify-backend`).
