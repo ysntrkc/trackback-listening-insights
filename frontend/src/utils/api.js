@@ -56,12 +56,15 @@ const handleResponse = async (response) => {
 
 // One renewal at a time: the three lists load together and would each get a 401
 let renewing = null;
+// Bumped by logout: work that started before it must not restore the session or cache
+let generation = 0;
 
 // Swaps the httpOnly refresh cookie for a new session token: 'ok', 'expired' or 'error'
 const renewSession = () => {
+  const started = generation;
   renewing ??= fetch(`${BACKEND_URL}/refresh`, { method: 'POST', credentials: 'include' })
     .then(async (response) => {
-      if (response.status === 401) return 'expired';
+      if (response.status === 401 || started !== generation) return 'expired';
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.data?.token) return 'error';
       localStorage.setItem('auth_token', body.data.token);
@@ -88,6 +91,7 @@ export const api = {
       return cachedData.data;
     }
 
+    const started = generation;
     const send = () => fetch(`${BACKEND_URL}${url}`, { headers: getAuthHeaders() });
     let response = await send();
     if (response.status === 401) {
@@ -97,11 +101,15 @@ export const api = {
       else if (renewal === 'error') throw new Error('Could not renew your session. Try again in a minute.');
     }
     const data = await handleResponse(response);
-    saveToSessionStorage(cacheKey, data);
+    if (started === generation) saveToSessionStorage(cacheKey, data);
     return data;
   },
 
-  // Deletes the refresh cookie; the caller clears the rest of the session
-  logout: () =>
-    fetch(`${BACKEND_URL}/logout`, { method: 'POST', credentials: 'include' }).catch(() => {}),
+  // Deletes the refresh cookie; the caller clears the rest of the session.
+  // A renewal still running could set the cookie again, so /logout waits for it.
+  logout: async () => {
+    generation += 1;
+    await renewing;
+    await fetch(`${BACKEND_URL}/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+  },
 };
