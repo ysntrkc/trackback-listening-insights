@@ -52,7 +52,7 @@ The app requests only the scopes it shows data for (`user-top-read`, `user-read-
 
 Production runs at https://trackback.ysntrkc.dev on a single Ubuntu server: nginx serves the built frontend and proxies `/api/` to the FastAPI backend (systemd service `spotify-backend`).
 
-To deploy what is on `main`, run `./deploy.sh` (needs the `ubuntu-server` SSH alias).
+Every merge to `main` deploys itself: the Deploy workflow (`.github/workflows/deploy.yml`) connects over SSH with a key that the server allows to run only `git pull` and `scripts/deploy.sh`. To deploy again without a merge, run the workflow by hand from the Actions tab.
 
 ## Tech Stack
 

@@ -1,0 +1,39 @@
+# Deploys main to the production server after every merge.
+# The server only lets this key run one command: git pull, then scripts/deploy.sh
+# (set in ~/.ssh/authorized_keys with restrict,command="...").
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer merge waits for the running one
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://trackback.ysntrkc.dev
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo 'trackback.ysntrkc.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAec7718auIiRzhGql5CEpFmhw8O343Nj9uEs1je1dU0' > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes ubuntu@trackback.ysntrkc.dev deploy
+
+      - name: Check the live site
+        run: |
+          curl -fsS -o /dev/null https://trackback.ysntrkc.dev/
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://trackback.ysntrkc.dev/api/refresh)" = 401
