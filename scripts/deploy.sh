@@ -10,5 +10,13 @@ npm ci --no-audit --no-fund
 npm run build
 rsync -a --delete dist/ /var/www/spotify/
 sudo systemctl restart spotify-backend
-sleep 2
-curl -fsS -o /dev/null http://127.0.0.1:8000/ && echo "Deployed: backend is up"
+# The 1 GB server can take several seconds to start the backend, more right after a build
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 2
+  if curl -fsS -o /dev/null http://127.0.0.1:8000/ 2>/dev/null; then
+    echo "Deployed: backend is up"
+    exit 0
+  fi
+done
+echo "Backend did not answer within 20 seconds" >&2
+exit 1
