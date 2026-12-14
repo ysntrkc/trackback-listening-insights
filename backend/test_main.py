@@ -62,3 +62,17 @@ def test_spotify_failures_keep_their_status():
     with mock.patch.object(main.requests, "get", side_effect=requests.Timeout()):
         assert client.get("/init", headers=headers).status_code == 502
         assert client.get("/top-tracks", headers=headers).status_code == 502
+
+
+def test_callback_success_puts_signed_token_in_fragment():
+    client.cookies.set(main.STATE_COOKIE, "s")
+    tokens = {"access_token": "spotify-token", "expires_in": 3600}
+    with mock.patch.object(
+        main.requests, "post", return_value=mock.Mock(status_code=200, json=lambda: tokens)
+    ):
+        r = client.get("/callback", params={"code": "c", "state": "s"})
+
+    location = r.headers["location"]
+    assert location.startswith(f"{main.FRONTEND_URL}/auth#token=")
+    payload = jwt.decode(location.split("#token=")[1], main.SECRET_KEY, algorithms=["HS256"])
+    assert payload["access_token"] == "spotify-token"
