@@ -10,7 +10,8 @@ const Login = () => (
       <div className="login-body">
         <h1>Your listening, track by track</h1>
         <p className="login-lead">
-          See the tracks and artists you played most over the last 4 weeks, 6 months and year.
+          See what you are playing now, what you played recently, and your top tracks and artists
+          over the last 4 weeks, 6 months and year.
         </p>
         <a href={`${BACKEND_URL}/login`} className="btn btn-primary login-btn">
           Log in with Spotify

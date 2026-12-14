@@ -64,6 +64,8 @@ SECURE_COOKIES = REDIRECT_URI.startswith("https")
 # Only what the app shows: Personal-tier apps get no data for user-read-email/private
 SCOPES = [
     "user-top-read",
+    "user-read-currently-playing",
+    "user-read-recently-played",
 ]
 
 TimeRange = Literal["short_term", "medium_term", "long_term"]
@@ -103,6 +105,9 @@ def spotify_get(token_data: Dict[str, Any], path: str, params: Optional[dict] = 
     except requests.RequestException:
         # Slow or unreachable Spotify is a gateway error, not an auth failure
         raise HTTPException(status_code=502, detail="Spotify API unreachable")
+    # 204: nothing to report (e.g. nothing is playing)
+    if r.status_code == 204:
+        return None
     if r.status_code != 200:
         raise HTTPException(status_code=r.status_code, detail="Spotify API error")
     return r.json()
@@ -311,6 +316,39 @@ def get_profile(token_data=Depends(get_token_from_request)):
     return create_response(message="Profile retrieved successfully", data=profile_data)
 
 
+def track_row(track: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "name": track["name"],
+        "artist": ", ".join(artist["name"] for artist in track["artists"]),
+        "image": list_image(track["album"]["images"]),
+        "spotify_url": track["external_urls"]["spotify"],
+    }
+
+
+@app.get("/now-playing")
+def now_playing(token_data=Depends(get_token_from_request)):
+    """The track playing now, or null when nothing (or a podcast) is playing"""
+    playing = spotify_get(token_data, "/me/player/currently-playing")
+    track = (playing or {}).get("item")
+    if not track or track.get("type") != "track":
+        return create_response(message="Nothing playing", data=None)
+    return create_response(
+        message="Now playing",
+        data={**track_row(track), "is_playing": playing.get("is_playing", False)},
+    )
+
+
+@app.get("/recently-played")
+def recently_played(token_data=Depends(get_token_from_request)):
+    """The last 50 played tracks, newest first"""
+    response = spotify_get(token_data, "/me/player/recently-played", {"limit": 50})
+    plays = [
+        {**track_row(item["track"]), "played_at": item["played_at"]}
+        for item in response["items"]
+    ]
+    return create_response(message="Recently played", data={"plays": plays})
+
+
 @app.get("/top-tracks")
 def get_top_tracks(
     time_range: TimeRange = "medium_term",
@@ -322,15 +360,7 @@ def get_top_tracks(
         token_data, "/me/top/tracks", {"time_range": time_range, "limit": limit}
     )
 
-    tracks = []
-    for item in response["items"]:
-        track = {
-            "name": item["name"],
-            "artist": ", ".join([artist["name"] for artist in item["artists"]]),
-            "image": list_image(item["album"]["images"]),
-            "spotify_url": item["external_urls"]["spotify"],
-        }
-        tracks.append(track)
+    tracks = [track_row(item) for item in response["items"]]
 
     return create_response(
         message="Top tracks retrieved successfully",
