@@ -126,7 +126,6 @@ def login():
         "redirect_uri": REDIRECT_URI,
         "scope": " ".join(SCOPES),
         "state": state,
-        "show_dialog": True,
     }
 
     response = RedirectResponse(url=f"{AUTH_URL}?{urlencode(params)}")
