@@ -4,12 +4,11 @@ A React-based frontend for the TrackBack Listening Insights application, built w
 
 ## Features
 
-- Clean and responsive user interface
-- Real-time authentication state management
-- Profile information display
-- Interactive top tracks and artists views
-- Time range selection for statistics
-- Loading states and error handling
+- Now playing page with recent plays, refreshed while the tab is visible
+- Top tracks and artists for three time ranges (side by side from 1024px)
+- Responsive layout: bottom tab bar on phones, top bar on wide screens
+- Light and dark theme from the system setting; self-hosted fonts
+- Privacy policy and terms of use pages, readable before login
 
 ## Setup
 
@@ -46,10 +45,12 @@ npm run build
 
 - `App.jsx` - Main application component
 - `Login.jsx` - Spotify login page
-- `Profile.jsx` - User profile display
-- `TopTracks.jsx` - Top tracks listing
-- `TopArtists.jsx` - Top artists grid
-- `Navigation.jsx` - Navigation bar
+- `Profile.jsx` - User profile and the steps to disconnect TrackBack
+- `NowPlaying.jsx` - Current track and recent plays
+- `TopList.jsx` - Top tracks or artists, one list or three ranges side by side
+- `Legal.jsx` - Privacy policy and terms of use
+- `SpotifyAttribution.jsx` - Spotify's official logo next to Spotify data
+- `Navigation.jsx` - Top bar on wide screens, bottom tab bar on phones
 - `Loading.jsx` - Loading spinner
 - `AuthCallback.jsx` - Stores the login token returned by the backend
 - `TimeRangeSelector.jsx` - Time range buttons shared by both top lists
@@ -63,9 +64,9 @@ The application uses React Context for:
 
 ## API Integration
 
-- `fetch`-based API client (`src/utils/api.js`) with 5-minute sessionStorage caching
-- The login token is sent as an `Authorization: Bearer` header
-- On a 401 response the token is cleared and the user returns to the login page
+- `fetch`-based API client (`src/utils/api.js`) with 5-minute sessionStorage caching; `{ live: true }` skips it
+- The session token is sent as an `Authorization: Bearer` header
+- On a 401 the client renews the session once through the refresh cookie and retries; if Spotify ended the login, the user returns to the login page
 
 ## Development
 

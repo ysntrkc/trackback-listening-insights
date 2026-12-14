@@ -1,17 +1,16 @@
 # TrackBack Listening Insights
 
-A web application that allows users to view their Spotify listening statistics, including top tracks and favorite artists across different time periods.
+See your Spotify listening: what is playing now, your recent plays, and your top tracks and artists over the last 4 weeks, 6 months and year.
+
+Live at **https://trackback.ysntrkc.dev**. Spotify login is invite-only: Spotify's Personal tier allows the app 5 users.
 
 ## Features
 
-- OAuth2 authentication with Spotify
-- View your Spotify profile information
-- Track your top played songs over different time periods:
-  - Last 4 weeks
-  - Last 6 months
-  - Last year (Spotify calculates it from about 1 year of data)
-- Discover your most listened artists with similar time ranges
-- Responsive design for both desktop and mobile devices
+- **Now playing:** the current track, checked every 30 seconds while the tab is visible, and your last 50 plays grouped by day
+- **Top tracks and artists:** last 4 weeks, 6 months and year (Spotify calculates "year" from about 1 year of data); side by side on wide screens
+- **Stays logged in** for up to 6 months, Spotify's limit for refresh tokens
+- **Phone and desktop:** bottom tab bar on phones, top bar on wide screens, light and dark theme
+- **Private by design:** no database, no analytics, no trackers. Besides TrackBack itself, your browser only talks to Spotify, which serves the cover art and profile pictures; fonts are self-hosted. The privacy policy and terms of use are in the app
 
 ## Project Structure
 
@@ -41,11 +40,13 @@ A web application that allows users to view their Spotify listening statistics, 
 
 4. Visit `http://localhost:5173` to use the application
 
+Backend tests: `pip install pytest "httpx<0.28"`, then `pytest` in `backend/`.
+
 ## Working with Spotify data
 
 Spotify's Developer Terms (IV.4) forbid putting Spotify Content, including real listening data, into AI-assisted development tools. Use made-up data for tests, fixtures and debugging.
 
-The app requests only the `user-top-read` scope and stores nothing on the server. See the in-app privacy policy (`/privacy`) and terms of use (`/terms`).
+The app requests only the scopes it shows data for (`user-top-read`, `user-read-currently-playing`, `user-read-recently-played`) and stores nothing on the server. It shows Spotify's data as Spotify sends it: Spotify's Developer Policy (III.13) forbids new metrics or statistics made from it. See the in-app privacy policy (`/privacy`) and terms of use (`/terms`).
 
 ## Deployment
 
