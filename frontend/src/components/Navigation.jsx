@@ -3,54 +3,39 @@ import { Link, NavLink } from 'react-router-dom';
 import '../styles/Navigation.css';
 import { useAuth } from '../context/AuthContext';
 
+const LINKS = [
+  ['/top-tracks', 'Top tracks'],
+  ['/top-artists', 'Top artists'],
+  ['/profile', 'Profile'],
+];
+
 const Navigation = () => {
   const { userProfile, logout } = useAuth();
 
   return (
-    <nav className="navbar">
-      <div className="nav-container">
-        <div className="nav-logo">
-          <Link to="/top-tracks">
-            <i className="fab fa-spotify" aria-hidden="true"></i> TrackBack Listening Insights
-          </Link>
-        </div>
+    <header className="topbar">
+      <div className="topbar-inner">
+        <Link to="/top-tracks" className="brand">
+          <img src="/logo.svg" alt="" width="32" height="32" />
+          <span>TrackBack</span>
+        </Link>
 
-        <ul className="nav-menu">
-          <li>
-            <NavLink to="/top-tracks" className="nav-link">Top Tracks</NavLink>
-          </li>
-          <li>
-            <NavLink to="/top-artists" className="nav-link">Top Artists</NavLink>
-          </li>
-          <li>
-            <NavLink to="/profile" className="nav-link">Profile</NavLink>
-          </li>
-          <li>
-            <a href="https://github.com/ysntrkc/trackback-listening-insights" target="_blank" rel="noopener noreferrer" aria-label="Source code on GitHub">
-              <i className="fab fa-github" aria-hidden="true"></i>
-            </a>
-          </li>
-        </ul>
+        {/* One nav: a row in the top bar on wide screens, a bottom tab bar on phones */}
+        <nav className="nav-links" aria-label="Main">
+          {LINKS.map(([to, label]) => (
+            <NavLink key={to} to={to} className="nav-link">{label}</NavLink>
+          ))}
+        </nav>
 
         <div className="nav-user">
-          {userProfile && (
-            <>
-              {userProfile.profile_image && (
-                <img
-                  src={userProfile.profile_image}
-                  alt=""
-                  className="user-avatar"
-                />
-              )}
-              <span className="username">{userProfile.display_name}</span>
-            </>
+          {userProfile?.profile_image && (
+            <img src={userProfile.profile_image} alt="" className="user-avatar" />
           )}
-          <button onClick={logout} className="btn btn-logout">
-            Logout
-          </button>
+          {userProfile && <span className="username">{userProfile.display_name}</span>}
+          <button onClick={logout} className="btn btn-logout">Log out</button>
         </div>
       </div>
-    </nav>
+    </header>
   );
 };
 

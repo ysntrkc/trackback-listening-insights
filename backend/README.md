@@ -64,7 +64,7 @@ Parameters for Top Tracks/Artists:
 - `time_range`: 
   - `short_term`: Last 4 weeks
   - `medium_term`: Last 6 months
-  - `long_term`: Several years
+  - `long_term`: About the last year (Spotify: "calculated from ~1 year of data")
 - `limit`: Number of items (default: 50, max: 50)
 
 Example: `/top-tracks?time_range=short_term&limit=10`
