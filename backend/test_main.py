@@ -86,3 +86,77 @@ def test_list_image_picks_smallest_sharp_image():
     assert main.list_image([{"url": "only", "width": 64}]) == "only"
     assert main.list_image([{"url": "nowidth", "width": None}]) == "nowidth"
     assert main.list_image([]) is None
+
+
+def spotify_post(status, body=None):
+    return mock.patch.object(
+        main.requests, "post", return_value=mock.Mock(status_code=status, json=lambda: body or {})
+    )
+
+
+def refresh_cookie_header(r):
+    return next(h for h in r.headers.get_list("set-cookie") if h.startswith(main.REFRESH_COOKIE + "="))
+
+
+def test_callback_sets_httponly_refresh_cookie():
+    client.cookies.clear()
+    client.cookies.set(main.STATE_COOKIE, "s")
+    tokens = {"access_token": "a", "expires_in": 3600, "refresh_token": "rt-1"}
+    with spotify_post(200, tokens):
+        r = client.get("/callback", params={"code": "c", "state": "s"})
+    header = refresh_cookie_header(r)
+    assert "HttpOnly" in header and "SameSite=lax" in header
+    saved = jwt.decode(r.cookies[main.REFRESH_COOKIE], main.SECRET_KEY, algorithms=["HS256"])
+    assert saved["rt"] == "rt-1"
+
+
+def test_refresh_without_cookie_is_401():
+    client.cookies.clear()
+    assert client.post("/refresh").status_code == 401
+    client.cookies.set(main.REFRESH_COOKIE, "not-a-jwt")
+    assert client.post("/refresh").status_code == 401
+
+
+def test_refresh_renews_session_and_keeps_login_time():
+    client.cookies.clear()
+    login_time = main.time.time() - 1000
+    client.cookies.set(
+        main.REFRESH_COOKIE,
+        jwt.encode({"rt": "rt-1", "auth_time": login_time}, main.SECRET_KEY, algorithm="HS256"),
+    )
+    with spotify_post(200, {"access_token": "new", "expires_in": 3600, "refresh_token": "rt-2"}) as post:
+        r = client.post("/refresh")
+    assert r.status_code == 200
+    assert post.call_args.kwargs["data"] == {"grant_type": "refresh_token", "refresh_token": "rt-1"}
+    session = jwt.decode(r.json()["data"]["token"], main.SECRET_KEY, algorithms=["HS256"])
+    assert session["access_token"] == "new"
+    saved = jwt.decode(r.cookies[main.REFRESH_COOKIE], main.SECRET_KEY, algorithms=["HS256"])
+    assert saved == {"rt": "rt-2", "auth_time": login_time}
+
+
+def test_refresh_invalid_grant_clears_cookie():
+    client.cookies.clear()
+    client.cookies.set(
+        main.REFRESH_COOKIE,
+        jwt.encode({"rt": "old", "auth_time": 0}, main.SECRET_KEY, algorithm="HS256"),
+    )
+    with spotify_post(400, {"error": "invalid_grant"}):
+        r = client.post("/refresh")
+    assert r.status_code == 401
+    assert "Max-Age=0" in refresh_cookie_header(r)
+
+
+def test_refresh_spotify_down_is_502_not_logout():
+    client.cookies.clear()
+    client.cookies.set(
+        main.REFRESH_COOKIE,
+        jwt.encode({"rt": "rt", "auth_time": main.time.time()}, main.SECRET_KEY, algorithm="HS256"),
+    )
+    with mock.patch.object(main.requests, "post", side_effect=requests.Timeout()):
+        assert client.post("/refresh").status_code == 502
+
+
+def test_logout_clears_refresh_cookie():
+    r = client.post("/logout")
+    assert r.status_code == 200
+    assert "Max-Age=0" in refresh_cookie_header(r)
