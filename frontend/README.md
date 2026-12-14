@@ -51,6 +51,8 @@ npm run build
 - `TopArtists.jsx` - Top artists grid
 - `Navigation.jsx` - Navigation bar
 - `Loading.jsx` - Loading spinner
+- `AuthCallback.jsx` - Stores the login token returned by the backend
+- `TimeRangeSelector.jsx` - Time range buttons shared by both top lists
 
 ## State Management
 
@@ -61,10 +63,9 @@ The application uses React Context for:
 
 ## API Integration
 
-- Axios-based API client with session storage caching
-- Automatic error handling
-- Request/response interceptors
-- CORS configuration
+- `fetch`-based API client (`src/utils/api.js`) with 5-minute sessionStorage caching
+- The login token is sent as an `Authorization: Bearer` header
+- On a 401 response the token is cleared and the user returns to the login page
 
 ## Development
 

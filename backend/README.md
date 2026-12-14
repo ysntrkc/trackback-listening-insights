@@ -8,7 +8,6 @@ This is a FastAPI application that allows users to view their Spotify statistics
 - View user profile information
 - Get top tracks for different time periods
 - Get top artists for different time periods
-- Logout functionality
 - Signed JWT authentication (Bearer token)
 - CORS support for frontend integration
 
@@ -24,11 +23,11 @@ This is a FastAPI application that allows users to view their Spotify statistics
    ```bash
    cp .env.example .env
    ```
-   Fill in the following values:
+   Fill in the following values (all are required; the server refuses to start without them):
    - `SPOTIFY_CLIENT_ID`: Your Spotify application client ID
    - `SPOTIFY_CLIENT_SECRET`: Your Spotify application client secret
    - `REDIRECT_URI`: Default is http://localhost:8000/callback
-   - `SECRET_KEY`: A random string for JWT encryption
+   - `SECRET_KEY`: A long random string used to sign JWTs (e.g. `python -c "import secrets; print(secrets.token_urlsafe(32))"`)
    - `FRONTEND_URL`: URL of your frontend (default: http://localhost:5173)
 
 3. Create a virtual environment:
@@ -105,5 +104,4 @@ Common error scenarios:
    - Check if SECRET_KEY is consistent
 
 3. If CORS errors occur:
-   - Verify FRONTEND_URL in .env matches your frontend URL
-   - Check if credentials are included in frontend requests
+   - Verify FRONTEND_URL in .env matches your frontend URL exactly (no trailing slash)
