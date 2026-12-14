@@ -1,9 +1,9 @@
 import React from 'react';
+import { BACKEND_URL } from '../utils/api';
 import '../styles/Login.css';
 
 const Login = () => {
-  const backendBaseUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
-  const loginUrl = `${backendBaseUrl}/login`;
+  const loginUrl = `${BACKEND_URL}/login`;
   
   // Open Spotify login in same window
   const handleLogin = () => {
