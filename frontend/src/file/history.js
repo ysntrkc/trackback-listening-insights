@@ -1,0 +1,124 @@
+// Reads the listening history in Spotify's data export, in the browser.
+// Only the fields toPlay copies survive: IP address, user agent, username, country and the
+// rest of each record are dropped as it is read.
+
+// Spotify names its history files Streaming_History_Audio_*, Streaming_History_Video_*,
+// endsong_* (extended history) and StreamingHistory_music_*, StreamingHistory_podcast_*
+// (account data). Other files in the ZIP (payments, identity...) are never opened.
+export const isHistoryFile = (path) => /(^|\/)(streaming_?history|endsong)[^/]*\.json$/i.test(path);
+
+const MAX_MS = 2 ** 32 - 1;
+
+const play = (t, ms, kind, name, by, album, uri) =>
+  Number.isFinite(t) && Number.isFinite(ms) && ms >= 0 && name
+    ? { t, ms: Math.min(ms, MAX_MS), kind, name, by: by || '', album: album || '', uri: uri || '' }
+    : null;
+
+// One record of either format -> a play, or null (audiobooks, unknown items, bad rows)
+export const toPlay = (r) => {
+  if (!r || typeof r !== 'object') return null;
+  if ('ts' in r && 'ms_played' in r) {
+    const track = r.master_metadata_track_name;
+    return track
+      ? play(Date.parse(r.ts), r.ms_played, 'track', track, r.master_metadata_album_artist_name,
+          r.master_metadata_album_album_name, r.spotify_track_uri)
+      : play(Date.parse(r.ts), r.ms_played, 'episode', r.episode_name, r.episode_show_name, '',
+          r.spotify_episode_uri);
+  }
+  if ('endTime' in r && 'msPlayed' in r) {
+    // Account data times are UTC, written as "2024-01-31 18:05"
+    const t = Date.parse(`${String(r.endTime).replace(' ', 'T')}Z`);
+    return r.trackName
+      ? play(t, r.msPlayed, 'track', r.trackName, r.artistName)
+      : play(t, r.msPlayed, 'episode', r.episodeName, r.podcastName);
+  }
+  return null;
+};
+
+const isExtended = (r) => r && typeof r === 'object' && 'ts' in r;
+
+// Parsed JSON files -> { items, t, ms, item }: one row per play, oldest first, in typed arrays
+// so a 10-year history stays small. items[item[i]] is what play i was.
+export const collect = (files) => {
+  const records = files.filter(Array.isArray).flat();
+  // Account data repeats the last year of the extended history: use it only on its own
+  const extended = records.filter(isExtended);
+  const items = [];
+  const ids = new Map();
+  const seen = new Set();
+  const rows = [];
+  for (const record of extended.length ? extended : records) {
+    const p = toPlay(record);
+    if (!p) continue;
+    const key = p.uri || `${p.kind}\n${p.name}\n${p.by}`;
+    let id = ids.get(key);
+    if (id === undefined) {
+      id = items.push({ kind: p.kind, name: p.name, by: p.by, album: p.album, uri: p.uri }) - 1;
+      ids.set(key, id);
+    }
+    // The same file added twice, or two exports that overlap
+    const playKey = `${p.t}|${id}|${p.ms}`;
+    if (seen.has(playKey)) continue;
+    seen.add(playKey);
+    rows.push([p.t, p.ms, id]);
+  }
+  rows.sort((a, b) => a[0] - b[0]);
+  return {
+    items,
+    t: Float64Array.from(rows, (r) => r[0]),
+    ms: Uint32Array.from(rows, (r) => r[1]),
+    item: Uint32Array.from(rows, (r) => r[2]),
+  };
+};
+
+// Made-up history in the extended format, for trying TrackBack without a file.
+// Seeded, so the same day gives the same data. No URIs: the tracks do not exist.
+export const demoRecords = (now = Date.now(), years = 4) => {
+  let seed = 20261215;
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 2 ** 32;
+  };
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  const A = ['Paper', 'Static', 'Night', 'Slow', 'Harbour', 'Glass', 'Velvet', 'Neon', 'Quiet', 'Copper', 'Late', 'Blue'];
+  const B = ['Moon', 'Bloom', 'Train', 'Signal', 'Lights', 'Road', 'Hours', 'Tide', 'Room', 'Wave', 'Garden', 'Engine'];
+  const artists = ['Blue Well', 'Coast Mode', 'Tulip Axis', 'Tape 9', 'Room 214', 'The Long Afternoons',
+    'Mira Sol', 'Fog Lamp', 'Kite District', 'June Parade', 'Low Orbit', 'Saltwater Choir',
+    'Hollow Pines', 'Dot Matrix', 'Ada Bloom', 'The Spare Keys'].map((name, i) => ({
+    name,
+    weight: 1 / (i + 1),
+    peak: Math.floor(rand() * years), // the year this artist was on repeat
+    album: `${pick(A)} ${pick(B)}`,
+    tracks: Array.from({ length: 4 + Math.floor(rand() * 6) }, () => `${pick(A)} ${pick(B)}`),
+  }));
+  const shows = [['Two Cups of Physics', 'Episode'], ['The Slow News Hour', 'Edition']];
+  const day = 864e5;
+  const start = now - years * 365 * day;
+  const records = [];
+  for (let d = start; d < now; d += day) {
+    const year = Math.floor((d - start) / (365 * day));
+    const weights = artists.map((a) => a.weight * (1 + 3 * Math.exp(-((year - a.peak) ** 2))));
+    const total = weights.reduce((s, w) => s + w, 0);
+    const count = rand() < 0.08 ? 0 : 8 + Math.floor(rand() * 40);
+    for (let n = 0; n < count; n += 1) {
+      const ts = new Date(d + (7 + rand() * 17) * 36e5).toISOString().replace(/\.\d+Z$/, 'Z');
+      if (rand() < 0.04) {
+        const [show, label] = pick(shows);
+        records.push({ ts, ms_played: Math.floor((8 + rand() * 45) * 6e4), master_metadata_track_name: null,
+          episode_name: `${label} ${1 + Math.floor((d - start) / (7 * day))}`, episode_show_name: show });
+        continue;
+      }
+      let r = rand() * total;
+      const artist = artists.find((_, i) => (r -= weights[i]) < 0) ?? artists[0];
+      // Earlier tracks of an artist get played more
+      const track = artist.tracks[Math.floor(artist.tracks.length * rand() ** 2)];
+      const skipped = rand() < 0.25;
+      records.push({ ts, ms_played: Math.floor((skipped ? 1 + rand() * 25 : 140 + rand() * 160) * 1000),
+        master_metadata_track_name: track, master_metadata_album_artist_name: artist.name,
+        master_metadata_album_album_name: artist.album, skipped });
+    }
+  }
+  return records;
+};

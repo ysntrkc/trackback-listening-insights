@@ -4,6 +4,7 @@ import Login from './components/Login';
 import Profile from './components/Profile';
 import TopList from './components/TopList';
 import NowPlaying from './components/NowPlaying';
+import FileMode from './components/FileMode';
 import Navigation from './components/Navigation';
 import Loading from './components/Loading';
 import AuthCallback from './components/AuthCallback';
@@ -32,6 +33,8 @@ function App() {
           {/* Legal pages must be readable before login */}
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
+          {/* File mode needs no login: the file never leaves the browser */}
+          <Route path="/file" element={<FileMode />} />
 
           {/* Regular app routes */}
           {isLoggedIn ? (

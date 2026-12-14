@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import '../styles/Legal.css';
 
-const UPDATED = '14 December 2026';
+const UPDATED = '15 December 2026';
 const CONTACT = 'https://github.com/ysntrkc/trackback-listening-insights/issues';
 const SPOTIFY_APPS = 'https://www.spotify.com/account/apps/';
 
@@ -29,6 +29,23 @@ export const Privacy = () => (
       While the Now playing page is open and visible, it asks again every 30 seconds.
       It does not read your email address, followers, playlists or anything else.
     </p>
+
+    <h2>If you upload your Spotify data file</h2>
+    <p>
+      Spotify lets you download your data from your account's privacy page. If you give that file
+      to TrackBack, your browser reads it on your device. The file is never sent to TrackBack's
+      server or anyone else.
+    </p>
+    <ul>
+      <li>
+        TrackBack opens only the listening history files in it, and from each play keeps only the
+        time, how long it played, the track or episode, the artist or show, the album and the
+        Spotify link. It ignores everything else, such as IP address, device, username and country.
+      </li>
+      <li>
+        The result stays in the memory of that browser tab. Closing or reloading the tab deletes it.
+      </li>
+    </ul>
 
     <h2>What is stored, and where</h2>
     <ul>
