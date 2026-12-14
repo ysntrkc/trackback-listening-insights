@@ -1,6 +1,8 @@
 # Run: pip install pytest "httpx<0.28" && pytest
 import os
 
+os.environ.setdefault("SPOTIFY_CLIENT_ID", "test-client-id")
+os.environ.setdefault("SPOTIFY_CLIENT_SECRET", "test-client-secret")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-that-is-32-bytes-long")
 os.environ.setdefault("REDIRECT_URI", "http://localhost:8000/callback")
 os.environ.setdefault("FRONTEND_URL", "http://localhost:5173")
