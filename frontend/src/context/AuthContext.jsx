@@ -26,9 +26,9 @@ export const AuthProvider = ({ children }) => {
       setIsLoggedIn(true);
       return true;
     } catch (error) {
+      // Keep the token: api.js already drops it on a 401, other errors are temporary
       setIsLoggedIn(false);
       setUserProfile(null);
-      localStorage.removeItem('auth_token');
       return false;
     } finally {
       setLoading(false);

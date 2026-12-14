@@ -13,7 +13,20 @@ from typing import Any, Dict, Literal, Optional
 
 load_dotenv()
 
-app = FastAPI(title="TrackBack Listening Insights")
+# Fail at startup: a missing value otherwise breaks login in confusing ways
+# (e.g. redirects to "None/auth"), and an empty SECRET_KEY lets anyone sign tokens
+REQUIRED_ENV = (
+    "SPOTIFY_CLIENT_ID",
+    "SPOTIFY_CLIENT_SECRET",
+    "REDIRECT_URI",
+    "SECRET_KEY",
+    "FRONTEND_URL",
+)
+missing = [name for name in REQUIRED_ENV if not os.getenv(name)]
+if missing:
+    raise RuntimeError(f"Missing environment variables: {', '.join(missing)}")
+
+app =FastAPI(title="TrackBack Listening Insights")
 
 FRONTEND_URL = os.getenv("FRONTEND_URL")
 app.add_middleware(
@@ -29,9 +42,6 @@ CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID")
 CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET")
 REDIRECT_URI = os.getenv("REDIRECT_URI")
 SECRET_KEY = os.getenv("SECRET_KEY")
-# An empty key would let anyone sign valid tokens
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY is not set")
 
 # Spotify API endpoints
 AUTH_URL = "https://accounts.spotify.com/authorize"
@@ -74,9 +84,16 @@ def get_token_from_request(authorization: str = Header(None)):
 def spotify_get(token_data: Dict[str, Any], path: str, params: Optional[dict] = None):
     """GET a Spotify API endpoint with the user's access token"""
     headers = {"Authorization": f"Bearer {token_data['access_token']}"}
-    r = requests.get(
-        f"{API_BASE_URL}{path}", headers=headers, params=params, timeout=SPOTIFY_TIMEOUT
-    )
+    try:
+        r = requests.get(
+            f"{API_BASE_URL}{path}",
+            headers=headers,
+            params=params,
+            timeout=SPOTIFY_TIMEOUT,
+        )
+    except requests.RequestException:
+        # Slow or unreachable Spotify is a gateway error, not an auth failure
+        raise HTTPException(status_code=502, detail="Spotify API unreachable")
     if r.status_code != 200:
         raise HTTPException(status_code=r.status_code, detail="Spotify API error")
     return r.json()
@@ -98,17 +115,10 @@ def root():
 
 
 @app.get("/init")
-def init(authorization: str = Header(None)):
+def init(token_data=Depends(get_token_from_request)):
     """Check if user is logged in and return minimal profile information"""
-    try:
-        user_data = spotify_get(get_token_from_request(authorization), "/me")
-    except HTTPException:
-        return JSONResponse(
-            status_code=401,
-            content=create_response(
-                status="error", message="Not authenticated", data=None
-            ),
-        )
+    # Spotify errors keep their own status: only a 401 means the login is gone
+    user_data = spotify_get(token_data, "/me")
     profile_data = {
         "display_name": user_data.get("display_name"),
         "profile_image": first_image(user_data.get("images")),
@@ -126,7 +136,6 @@ def login():
         "redirect_uri": REDIRECT_URI,
         "scope": " ".join(SCOPES),
         "state": state,
-        "show_dialog": True,
     }
 
     response = RedirectResponse(url=f"{AUTH_URL}?{urlencode(params)}")
