@@ -207,3 +207,12 @@ def test_missing_scope_keeps_403():
     # Sessions from before a scope was added get 403: the frontend asks to log in again
     with spotify_get_returns(403):
         assert client.get("/recently-played", headers=auth_headers()).status_code == 403
+
+
+def test_now_playing_local_file_has_no_link():
+    local = {"type": "track", "is_local": True, "name": "demo.mp3", "artists": [{"name": "Me"}],
+             "album": {"images": []}, "external_urls": {}}
+    with spotify_get_returns(200, {"is_playing": True, "item": local}):
+        r = client.get("/now-playing", headers=auth_headers())
+    assert r.status_code == 200
+    assert r.json()["data"]["spotify_url"] is None and r.json()["data"]["image"] is None
