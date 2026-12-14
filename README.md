@@ -9,7 +9,7 @@ A web application that allows users to view their Spotify listening statistics, 
 - Track your top played songs over different time periods:
   - Last 4 weeks
   - Last 6 months
-  - All time
+  - Last year (Spotify calculates it from about 1 year of data)
 - Discover your most listened artists with similar time ranges
 - Responsive design for both desktop and mobile devices
 

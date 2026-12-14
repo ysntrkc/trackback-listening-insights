@@ -2,31 +2,24 @@ import React from 'react';
 import { BACKEND_URL } from '../utils/api';
 import '../styles/Login.css';
 
-const Login = () => {
-  const loginUrl = `${BACKEND_URL}/login`;
-  
-  // Open Spotify login in same window
-  const handleLogin = () => {
-    window.location.href = loginUrl;
-  };
-  
-  return (
-    <div className="login-container">
-      <div className="login-card">
-        <img 
-          src="https://storage.googleapis.com/pr-newsroom-wp/1/2018/11/Spotify_Logo_RGB_Green.png" 
-          alt="Spotify Logo" 
-          className="spotify-logo" 
-        />
-        <h1>TrackBack Listening Insights</h1>
-        <p>Discover your most listened tracks and favorite artists</p>
-        
-        <button onClick={handleLogin} className="btn btn-primary login-btn">
-          <i className="fab fa-spotify" aria-hidden="true"></i> Login with Spotify
-        </button>
+const Login = () => (
+  <main className="login">
+    <div className="login-card">
+      <div className="login-spine">TrackBack</div>
+      <div className="login-body">
+        <h1>Your listening, track by track</h1>
+        <p className="login-lead">
+          See the tracks and artists you played most over the last 4 weeks, 6 months and year.
+        </p>
+        <a href={`${BACKEND_URL}/login`} className="btn btn-primary login-btn">
+          Log in with Spotify
+        </a>
+        <p className="login-note">
+          Spotify login is invite-only for now: Spotify limits this app to 5 people.
+        </p>
       </div>
     </div>
-  );
-};
+  </main>
+);
 
 export default Login;

@@ -1,41 +1,77 @@
-.login-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  padding: 20px;
+.login {
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 0;
 }
+
+/* The card is drawn like a cassette insert: label-yellow spine, white panel */
 .login-card {
-  background-color: rgba(0, 0, 0, 0.6);
-  border-radius: 10px;
-  padding: 40px;
-  text-align: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  max-width: 500px;
-  width: 100%;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  width: min(560px, 100%);
+  background: var(--card);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 0 var(--rule), 0 16px 32px -20px rgba(20, 30, 60, 0.5);
 }
-.spotify-logo {
-  width: 180px;
-  margin-bottom: 20px;
+
+.login-spine {
+  background: var(--yellow);
+  color: var(--navy);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 28px/1 var(--cond);
 }
-.login-card h1 {
-  margin-bottom: 20px;
-  font-size: 28px;
-  font-weight: 700;
+
+.login-body {
+  padding: clamp(24px, 5vw, 40px);
 }
-.login-card p {
-  margin-bottom: 30px;
-  color: var(--medium-gray);
-  font-size: 16px;
+
+.login-body h1 {
+  font-size: clamp(36px, 6vw, 48px);
+  margin-bottom: 12px;
 }
+
+.login-lead {
+  font-size: 18px;
+  margin-bottom: 28px;
+  max-width: 40ch;
+}
+
 .login-btn {
   display: inline-flex;
-  padding: 15px 30px;
-  font-size: 18px;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  text-decoration: none;
+  font-size: 18px;
+  min-height: 52px;
+  padding: 12px 28px;
 }
-.login-btn i {
-  font-size: 24px;
+
+.login-note {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--lead);
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-spine {
+    writing-mode: horizontal-tb;
+    transform: none;
+    justify-content: flex-start;
+    padding: 10px 20px;
+    font-size: 22px;
+  }
+
+  .login-btn {
+    width: 100%;
+  }
 }

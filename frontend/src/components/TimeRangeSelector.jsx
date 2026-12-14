@@ -1,9 +1,9 @@
 import React from 'react';
 
 const RANGES = [
-  ['short_term', 'Last 4 Weeks'],
-  ['medium_term', 'Last 6 Months'],
-  ['long_term', 'All Time'],
+  ['short_term', 'Last 4 weeks'],
+  ['medium_term', 'Last 6 months'],
+  ['long_term', 'Last year'],
 ];
 
 const TimeRangeSelector = ({ value, onChange }) => (
