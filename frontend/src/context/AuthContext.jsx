@@ -42,7 +42,8 @@ export const AuthProvider = ({ children }) => {
     }
   }, [checkAuth]);
 
-  const logout = () => {
+  const logout = async () => {
+    await api.logout();
     localStorage.removeItem('auth_token');
     clearCache();
     setIsLoggedIn(false);
