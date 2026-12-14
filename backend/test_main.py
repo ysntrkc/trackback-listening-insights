@@ -160,3 +160,59 @@ def test_logout_clears_refresh_cookie():
     r = client.post("/logout")
     assert r.status_code == 200
     assert "Max-Age=0" in refresh_cookie_header(r)
+
+
+def spotify_get_returns(status, body=None):
+    return mock.patch.object(
+        main.requests, "get", return_value=mock.Mock(status_code=status, json=lambda: body)
+    )
+
+
+def auth_headers():
+    return {"Authorization": "Bearer " + jwt.encode({"access_token": "a"}, main.SECRET_KEY, algorithm="HS256")}
+
+
+TRACK = {
+    "type": "track",
+    "name": "Song",
+    "artists": [{"name": "A"}, {"name": "B"}],
+    "album": {"images": [{"url": "img", "width": 300}]},
+    "external_urls": {"spotify": "https://open.spotify.com/track/x"},
+}
+
+
+def test_now_playing_nothing_playing_is_null():
+    with spotify_get_returns(204):
+        r = client.get("/now-playing", headers=auth_headers())
+    assert r.status_code == 200 and r.json()["data"] is None
+
+
+def test_now_playing_podcast_is_null_and_track_is_mapped():
+    with spotify_get_returns(200, {"is_playing": True, "item": {"type": "episode"}}):
+        assert client.get("/now-playing", headers=auth_headers()).json()["data"] is None
+    with spotify_get_returns(200, {"is_playing": True, "item": TRACK}):
+        data = client.get("/now-playing", headers=auth_headers()).json()["data"]
+    assert data == {"name": "Song", "artist": "A, B", "image": "img",
+                    "spotify_url": "https://open.spotify.com/track/x", "is_playing": True}
+
+
+def test_recently_played_keeps_play_time():
+    body = {"items": [{"track": TRACK, "played_at": "2026-12-14T10:00:00.000Z"}]}
+    with spotify_get_returns(200, body):
+        plays = client.get("/recently-played", headers=auth_headers()).json()["data"]["plays"]
+    assert plays[0]["played_at"] == "2026-12-14T10:00:00.000Z" and plays[0]["artist"] == "A, B"
+
+
+def test_missing_scope_keeps_403():
+    # Sessions from before a scope was added get 403: the frontend asks to log in again
+    with spotify_get_returns(403):
+        assert client.get("/recently-played", headers=auth_headers()).status_code == 403
+
+
+def test_now_playing_local_file_has_no_link():
+    local = {"type": "track", "is_local": True, "name": "demo.mp3", "artists": [{"name": "Me"}],
+             "album": {"images": []}, "external_urls": {}}
+    with spotify_get_returns(200, {"is_playing": True, "item": local}):
+        r = client.get("/now-playing", headers=auth_headers())
+    assert r.status_code == 200
+    assert r.json()["data"]["spotify_url"] is None and r.json()["data"]["image"] is None
