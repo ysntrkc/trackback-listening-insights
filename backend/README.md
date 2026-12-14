@@ -63,6 +63,7 @@ This is a FastAPI application that allows users to view their Spotify statistics
 - `GET /recently-played` - The last 50 plays with their time
 - `GET /top-tracks` - Get user's top tracks
 - `GET /top-artists` - Get user's top artists
+- `POST /playlists?time_range=...` - Saves the top 50 tracks of that range as a new private playlist and returns its link
 
 Parameters for Top Tracks/Artists:
 - `time_range`: 

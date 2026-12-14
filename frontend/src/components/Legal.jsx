@@ -29,6 +29,11 @@ export const Privacy = () => (
       While the Now playing page is open and visible, it asks again every 30 seconds.
       It does not read your email address, followers, playlists or anything else.
     </p>
+    <p>
+      TrackBack changes your Spotify account only when you select <strong>Save as playlist</strong>:
+      it then creates a private playlist with the tracks of that list. It does not read or change
+      your other playlists.
+    </p>
 
     <h2>If you upload your Spotify data file</h2>
     <p>

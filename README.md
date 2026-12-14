@@ -11,7 +11,7 @@ Live at **https://trackback.ysntrkc.dev**. Two ways in:
 
 - **File mode:** reads Spotify's extended streaming history (or account data) in a Web Worker, keeps only time, length, track, artist, album and link of each play, and holds it in memory until the tab closes. Views: a summary (time span, hours of music and podcasts, top 5s), year by year, and the top 50 tracks and artists for all time or any year. "Try it with made-up data" shows it without a file
 - **Now playing:** the current track, checked every 30 seconds while the tab is visible, and your last 50 plays grouped by day
-- **Top tracks and artists:** last 4 weeks, 6 months and year (Spotify calculates "year" from about 1 year of data); side by side on wide screens
+- **Top tracks and artists:** last 4 weeks, 6 months and year (Spotify calculates "year" from about 1 year of data); side by side on wide screens. A top-50 track list can be saved as a private playlist
 - **Stays logged in** for up to 6 months, Spotify's limit for refresh tokens
 - **Phone and desktop:** bottom tab bar on phones, top bar on wide screens, light and dark theme
 - **Private by design:** no database, no analytics, no trackers. Besides TrackBack itself, your browser only talks to Spotify, which serves the cover art and profile pictures; fonts are self-hosted. The privacy policy and terms of use are in the app
@@ -50,7 +50,7 @@ Backend tests: `pip install pytest "httpx<0.28"`, then `pytest` in `backend/`.
 
 Spotify's Developer Terms (IV.4) forbid putting Spotify Content, including real listening data, into AI-assisted development tools. Use made-up data for tests, fixtures and debugging.
 
-The app requests only the scopes it shows data for (`user-top-read`, `user-read-currently-playing`, `user-read-recently-played`) and stores nothing on the server. It shows Spotify's data as Spotify sends it: Spotify's Developer Policy (III.13) forbids new metrics or statistics made from it. See the in-app privacy policy (`/privacy`) and terms of use (`/terms`).
+The app requests only the scopes it shows data for (`user-top-read`, `user-read-currently-playing`, `user-read-recently-played`, and `playlist-modify-private` for "Save as playlist") and stores nothing on the server. It shows Spotify's data as Spotify sends it: Spotify's Developer Policy (III.13) forbids new metrics or statistics made from it. See the in-app privacy policy (`/privacy`) and terms of use (`/terms`).
 
 ## Deployment
 

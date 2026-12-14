@@ -66,6 +66,7 @@ SCOPES = [
     "user-top-read",
     "user-read-currently-playing",
     "user-read-recently-played",
+    "playlist-modify-private",
 ]
 
 TimeRange = Literal["short_term", "medium_term", "long_term"]
@@ -109,6 +110,20 @@ def spotify_get(token_data: Dict[str, Any], path: str, params: Optional[dict] = 
     if r.status_code == 204:
         return None
     if r.status_code != 200:
+        raise HTTPException(status_code=r.status_code, detail="Spotify API error")
+    return r.json()
+
+
+def spotify_post(token_data: Dict[str, Any], path: str, body: dict):
+    """POST to a Spotify API endpoint with the user's access token"""
+    headers = {"Authorization": f"Bearer {token_data['access_token']}"}
+    try:
+        r = requests.post(
+            f"{API_BASE_URL}{path}", headers=headers, json=body, timeout=SPOTIFY_TIMEOUT
+        )
+    except requests.RequestException:
+        raise HTTPException(status_code=502, detail="Spotify API unreachable")
+    if r.status_code not in (200, 201):
         raise HTTPException(status_code=r.status_code, detail="Spotify API error")
     return r.json()
 
@@ -366,6 +381,47 @@ def get_top_tracks(
     return create_response(
         message="Top tracks retrieved successfully",
         data={"tracks": tracks},
+    )
+
+
+RANGE_NAMES = {
+    "short_term": "last 4 weeks",
+    "medium_term": "last 6 months",
+    "long_term": "last year",
+}
+
+
+@app.post("/playlists")
+def save_playlist(
+    time_range: TimeRange = "medium_term",
+    token_data=Depends(get_token_from_request),
+):
+    """Save the user's top 50 tracks for a time range as a new private playlist"""
+    top = spotify_get(token_data, "/me/top/tracks", {"time_range": time_range, "limit": 50})
+    uris = [t["uri"] for t in top["items"] if t.get("uri") and not t.get("is_local")]
+    if not uris:
+        raise HTTPException(status_code=400, detail="There are no top tracks to save yet")
+    month = time.strftime("%b %Y", time.gmtime())
+    playlist = spotify_post(
+        token_data,
+        "/me/playlists",
+        {
+            "name": f"My top tracks, {RANGE_NAMES[time_range]} ({month})",
+            "description": "Saved with TrackBack from your Spotify top tracks.",
+            "public": False,
+        },
+    )
+    try:
+        spotify_post(token_data, f"/playlists/{playlist['id']}/items", {"uris": uris})
+    except HTTPException:
+        # Never 401 from here: the client would renew, send again and make a second playlist
+        raise HTTPException(
+            status_code=502,
+            detail="Spotify created the playlist but did not add its tracks. "
+            "Delete the empty playlist in Spotify and try again.",
+        )
+    return create_response(
+        message="Playlist saved", data={"url": playlist["external_urls"]["spotify"]}
     )
 
 

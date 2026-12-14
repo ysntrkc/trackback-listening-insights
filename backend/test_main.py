@@ -216,3 +216,35 @@ def test_now_playing_local_file_has_no_link():
         r = client.get("/now-playing", headers=auth_headers())
     assert r.status_code == 200
     assert r.json()["data"]["spotify_url"] is None and r.json()["data"]["image"] is None
+
+
+def test_save_playlist_creates_private_playlist_with_top_tracks():
+    top = {"items": [{**TRACK, "uri": "spotify:track:1"}, {**TRACK, "uri": "spotify:track:2", "is_local": False},
+                     {**TRACK, "uri": "spotify:local:x", "is_local": True}]}
+    created = mock.Mock(status_code=201, json=lambda: {"id": "p1", "external_urls": {"spotify": "https://open.spotify.com/playlist/p1"}})
+    added = mock.Mock(status_code=201, json=lambda: {"snapshot_id": "s"})
+    with spotify_get_returns(200, top), mock.patch.object(main.requests, "post", side_effect=[created, added]) as post:
+        r = client.post("/playlists?time_range=short_term", headers=auth_headers())
+    assert r.status_code == 200 and r.json()["data"]["url"].endswith("/playlist/p1")
+    create_call, add_call = post.call_args_list
+    assert create_call.args[0].endswith("/me/playlists")
+    assert create_call.kwargs["json"]["public"] is False
+    assert "last 4 weeks" in create_call.kwargs["json"]["name"]
+    assert add_call.args[0].endswith("/playlists/p1/items")
+    assert add_call.kwargs["json"] == {"uris": ["spotify:track:1", "spotify:track:2"]}
+
+
+def test_save_playlist_keeps_spotify_403():
+    # Logins from before the playlist scope, or Spotify refusing writes for this app
+    top = {"items": [{**TRACK, "uri": "spotify:track:1"}]}
+    with spotify_get_returns(200, top), mock.patch.object(main.requests, "post", return_value=mock.Mock(status_code=403)):
+        assert client.post("/playlists", headers=auth_headers()).status_code == 403
+
+
+def test_save_playlist_never_401_after_creating_it():
+    # A 401 would make the client renew and repeat the request: a second, empty playlist
+    top = {"items": [{**TRACK, "uri": "spotify:track:1"}]}
+    created = mock.Mock(status_code=201, json=lambda: {"id": "p1", "external_urls": {"spotify": "u"}})
+    with spotify_get_returns(200, top), mock.patch.object(main.requests, "post", side_effect=[created, mock.Mock(status_code=401)]):
+        r = client.post("/playlists", headers=auth_headers())
+    assert r.status_code == 502 and "empty playlist" in r.json()["message"]
