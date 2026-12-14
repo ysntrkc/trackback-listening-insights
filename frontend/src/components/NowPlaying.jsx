@@ -10,18 +10,20 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' };
 
 // Asks Spotify every 30 s, and only while the tab is visible (Terms IV.2.4.2: no needless calls)
 const useNowPlaying = () => {
-  const [state, setState] = useState({ track: null, loading: true, error: null, polls: 0 });
+  // wakes counts returns to the tab: plays from while it was hidden need a reload
+  const [state, setState] = useState({ track: null, loading: true, error: null, polls: 0, wakes: 0 });
 
   useEffect(() => {
     let timer;
     let stopped = false;
     const load = () =>
       api.get('/now-playing', {}, { live: true })
-        .then((r) => !stopped && setState((s) => ({ track: r.data, loading: false, error: null, polls: s.polls + 1 })))
+        .then((r) => !stopped && setState((s) => ({ ...s, track: r.data, loading: false, error: null, polls: s.polls + 1 })))
         .catch((error) => !stopped && setState((s) => ({ ...s, loading: false, error })));
     const restart = () => {
       clearInterval(timer);
       if (document.visibilityState === 'visible') {
+        setState((s) => ({ ...s, wakes: s.wakes + 1 }));
         load();
         timer = setInterval(load, POLL_MS);
       }
@@ -38,9 +40,9 @@ const useNowPlaying = () => {
   return state;
 };
 
-// Reloads when the playing track changes: the one before it has just joined the history.
-// After a failure it also retries on each successful now-playing poll.
-const useRecentPlays = (nowKey, polls) => {
+// Reloads when the playing track changes (the one before it has just joined the history)
+// and when the user comes back to the tab. After a failure it retries on each poll.
+const useRecentPlays = (nowKey, polls, wakes) => {
   const [state, setState] = useState({ plays: [], loading: true, error: null });
   const retry = state.error ? polls : 0;
 
@@ -51,7 +53,7 @@ const useRecentPlays = (nowKey, polls) => {
       .then((r) => !ignore && setState({ plays: r.data.plays, loading: false, error: null }))
       .catch((error) => !ignore && setState((s) => ({ ...s, loading: false, error })));
     return () => { ignore = true; };
-  }, [nowKey, retry]);
+  }, [nowKey, retry, wakes]);
 
   return state;
 };
@@ -159,7 +161,7 @@ const RecentList = ({ plays, loading, error }) => (
 const NowPlaying = () => {
   const now = useNowPlaying();
   const nowKey = now.loading ? null : now.track ? now.track.spotify_url ?? now.track.name : 'none';
-  const recent = useRecentPlays(nowKey, now.polls);
+  const recent = useRecentPlays(nowKey, now.polls, now.wakes);
 
   // Logins from before this page existed lack its Spotify permissions
   if ([now.error, recent.error].some((e) => e?.status === 403)) {
