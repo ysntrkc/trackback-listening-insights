@@ -13,7 +13,20 @@ from typing import Any, Dict, Literal, Optional
 
 load_dotenv()
 
-app = FastAPI(title="TrackBack Listening Insights")
+# Fail at startup: a missing value otherwise breaks login in confusing ways
+# (e.g. redirects to "None/auth"), and an empty SECRET_KEY lets anyone sign tokens
+REQUIRED_ENV = (
+    "SPOTIFY_CLIENT_ID",
+    "SPOTIFY_CLIENT_SECRET",
+    "REDIRECT_URI",
+    "SECRET_KEY",
+    "FRONTEND_URL",
+)
+missing = [name for name in REQUIRED_ENV if not os.getenv(name)]
+if missing:
+    raise RuntimeError(f"Missing environment variables: {', '.join(missing)}")
+
+app =FastAPI(title="TrackBack Listening Insights")
 
 FRONTEND_URL = os.getenv("FRONTEND_URL")
 app.add_middleware(
@@ -29,9 +42,6 @@ CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID")
 CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET")
 REDIRECT_URI = os.getenv("REDIRECT_URI")
 SECRET_KEY = os.getenv("SECRET_KEY")
-# An empty key would let anyone sign valid tokens
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY is not set")
 
 # Spotify API endpoints
 AUTH_URL = "https://accounts.spotify.com/authorize"
