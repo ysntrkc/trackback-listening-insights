@@ -39,8 +39,8 @@ const saveToSessionStorage = (key, data) => {
   }
 };
 
-// Pages that work without a Spotify login
-export const PUBLIC_PATHS = ['/file', '/privacy', '/terms'];
+// Pages that work without a Spotify login: file mode and the legal pages
+export const isPublicPath = (path) => path.startsWith('/file') || ['/privacy', '/terms'].includes(path);
 
 const handleResponse = async (response) => {
   // An expired, invalid or missing token (e.g. logout in another tab) cannot recover:
@@ -49,7 +49,7 @@ const handleResponse = async (response) => {
   if (response.status === 401) {
     localStorage.removeItem('auth_token');
     clearCache();
-    if (!PUBLIC_PATHS.includes(window.location.pathname)) window.location.assign('/');
+    if (!isPublicPath(window.location.pathname)) window.location.assign('/');
   }
   const data = await response.json().catch(() => ({}));
   if (response.ok && data.status === 'success') {

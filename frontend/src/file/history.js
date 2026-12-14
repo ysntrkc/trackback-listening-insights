@@ -97,8 +97,8 @@ export const demoRecords = (now = Date.now(), years = 4) => {
     'Mira Sol', 'Fog Lamp', 'Kite District', 'June Parade', 'Low Orbit', 'Saltwater Choir',
     'Hollow Pines', 'Dot Matrix', 'Ada Bloom', 'The Spare Keys'].map((name, i) => ({
     name,
-    weight: 1 / (i + 1),
-    peak: Math.floor(rand() * years), // the year this artist was on repeat
+    weight: 1 / (1 + 0.4 * i),
+    peak: i % (years + 1), // the year this artist was on repeat
     album: `${pick(A)} ${pick(B)}`,
     tracks: Array.from({ length: 4 + Math.floor(rand() * 6) }, () => `${pick(A)} ${pick(B)}`),
   }));
@@ -108,7 +108,7 @@ export const demoRecords = (now = Date.now(), years = 4) => {
   const records = [];
   for (let d = start; d < now; d += day) {
     const year = Math.floor((d - start) / (365 * day));
-    const weights = artists.map((a) => a.weight * (1 + 3 * Math.exp(-((year - a.peak) ** 2))));
+    const weights = artists.map((a) => a.weight * (1 + 12 * Math.exp(-((year - a.peak) ** 2))));
     const total = weights.reduce((s, w) => s + w, 0);
     const count = rand() < 0.08 ? 0 : 8 + Math.floor(rand() * 40);
     for (let n = 0; n < count; n += 1) {
@@ -130,4 +130,75 @@ export const demoRecords = (now = Date.now(), years = 4) => {
     }
   }
   return records;
+};
+
+// A play counts once it has run for 30 seconds; shorter ones still add to listening time
+export const COUNTED_MS = 30000;
+
+// [start, end) of a calendar year in local time; no year means all time
+const span = (year) =>
+  year == null ? [-Infinity, Infinity] : [new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime()];
+
+// Years with plays, newest first
+export const yearsOf = (h) => {
+  const first = new Date(h.t[0]).getFullYear();
+  const last = new Date(h.t[h.t.length - 1]).getFullYear();
+  return Array.from({ length: last - first + 1 }, (_, i) => last - i);
+};
+
+// Listening totals for one year or all time; music and podcasts apart
+export const totals = (h, year) => {
+  const [from, to] = span(year);
+  const sum = { ms: 0, plays: 0, podcastMs: 0, first: null, last: null };
+  const tracks = new Set();
+  const artists = new Set();
+  const episodes = new Set();
+  for (let i = 0; i < h.t.length; i += 1) {
+    if (h.t[i] < from || h.t[i] >= to) continue;
+    const id = h.item[i];
+    const item = h.items[id];
+    sum.first ??= h.t[i];
+    sum.last = h.t[i];
+    if (item.kind === 'episode') {
+      sum.podcastMs += h.ms[i];
+      episodes.add(id);
+      continue;
+    }
+    sum.ms += h.ms[i];
+    if (h.ms[i] >= COUNTED_MS) {
+      sum.plays += 1;
+      tracks.add(id);
+      if (item.by) artists.add(item.by);
+    }
+  }
+  return { ...sum, tracks: tracks.size, artists: artists.size, episodes: episodes.size };
+};
+
+// Most played tracks or artists (by counted plays), or podcast shows (by time), for one year
+// or all time: [{ name, by, uri, plays, ms }]
+export const top = (h, group, year, limit = 50) => {
+  const [from, to] = span(year);
+  const kind = group === 'show' ? 'episode' : 'track';
+  const rows = new Map();
+  for (let i = 0; i < h.t.length; i += 1) {
+    if (h.t[i] < from || h.t[i] >= to) continue;
+    const item = h.items[h.item[i]];
+    if (item.kind !== kind) continue;
+    const key = group === 'track' ? h.item[i] : item.by;
+    if (key === '') continue;
+    let row = rows.get(key);
+    if (!row) {
+      row = group === 'track'
+        ? { name: item.name, by: item.by, uri: item.uri, plays: 0, ms: 0 }
+        : { name: item.by, by: '', uri: '', plays: 0, ms: 0 };
+      rows.set(key, row);
+    }
+    row.ms += h.ms[i];
+    if (h.ms[i] >= COUNTED_MS) row.plays += 1;
+  }
+  const list = [...rows.values()];
+  return (group === 'show'
+    ? list.sort((a, b) => b.ms - a.ms)
+    : list.filter((r) => r.plays > 0).sort((a, b) => b.plays - a.plays || b.ms - a.ms)
+  ).slice(0, limit);
 };

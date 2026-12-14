@@ -9,7 +9,7 @@ Live at **https://trackback.ysntrkc.dev**. Two ways in:
 
 ## Features
 
-- **File mode:** reads Spotify's extended streaming history (or account data) in a Web Worker, keeps only time, length, track, artist, album and link of each play, and holds it in memory until the tab closes. "Try it with made-up data" shows it without a file
+- **File mode:** reads Spotify's extended streaming history (or account data) in a Web Worker, keeps only time, length, track, artist, album and link of each play, and holds it in memory until the tab closes. Views: a summary (time span, hours of music and podcasts, top 5s), year by year, and the top 50 tracks and artists for all time or any year. "Try it with made-up data" shows it without a file
 - **Now playing:** the current track, checked every 30 seconds while the tab is visible, and your last 50 plays grouped by day
 - **Top tracks and artists:** last 4 weeks, 6 months and year (Spotify calculates "year" from about 1 year of data); side by side on wide screens
 - **Stays logged in** for up to 6 months, Spotify's limit for refresh tokens

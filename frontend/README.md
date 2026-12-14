@@ -47,6 +47,7 @@ npm run build
 - `Login.jsx` - Spotify login page
 - `Profile.jsx` - User profile and the steps to disconnect TrackBack
 - `NowPlaying.jsx` - Current track and recent plays
+- `FileViews.jsx` - File mode's summary, year-by-year and top-list pages
 - `FileMode.jsx` - Upload page for Spotify's data file; `src/file/` reads it in a Web Worker (`npm test` runs its tests) and `FileContext.jsx` holds the result in memory
 - `TopList.jsx` - Top tracks or artists, one list or three ranges side by side
 - `Legal.jsx` - Privacy policy and terms of use
