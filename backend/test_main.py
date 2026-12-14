@@ -239,3 +239,12 @@ def test_save_playlist_keeps_spotify_403():
     top = {"items": [{**TRACK, "uri": "spotify:track:1"}]}
     with spotify_get_returns(200, top), mock.patch.object(main.requests, "post", return_value=mock.Mock(status_code=403)):
         assert client.post("/playlists", headers=auth_headers()).status_code == 403
+
+
+def test_save_playlist_never_401_after_creating_it():
+    # A 401 would make the client renew and repeat the request: a second, empty playlist
+    top = {"items": [{**TRACK, "uri": "spotify:track:1"}]}
+    created = mock.Mock(status_code=201, json=lambda: {"id": "p1", "external_urls": {"spotify": "u"}})
+    with spotify_get_returns(200, top), mock.patch.object(main.requests, "post", side_effect=[created, mock.Mock(status_code=401)]):
+        r = client.post("/playlists", headers=auth_headers())
+    assert r.status_code == 502 and "empty playlist" in r.json()["message"]

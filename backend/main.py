@@ -411,7 +411,15 @@ def save_playlist(
             "public": False,
         },
     )
-    spotify_post(token_data, f"/playlists/{playlist['id']}/items", {"uris": uris})
+    try:
+        spotify_post(token_data, f"/playlists/{playlist['id']}/items", {"uris": uris})
+    except HTTPException:
+        # Never 401 from here: the client would renew, send again and make a second playlist
+        raise HTTPException(
+            status_code=502,
+            detail="Spotify created the playlist but did not add its tracks. "
+            "Delete the empty playlist in Spotify and try again.",
+        )
     return create_response(
         message="Playlist saved", data={"url": playlist["external_urls"]["spotify"]}
     )
