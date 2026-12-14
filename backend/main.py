@@ -8,7 +8,7 @@ import secrets
 from dotenv import load_dotenv
 import jwt
 import time
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from typing import Any, Dict, Literal, Optional
 import logging
 
@@ -54,6 +54,12 @@ TOKEN_URL = "https://accounts.spotify.com/api/token"
 API_BASE_URL = "https://api.spotify.com/v1"
 SPOTIFY_TIMEOUT = 10
 STATE_COOKIE = "oauth_state"
+REFRESH_COOKIE = "refresh"
+# Spotify ends refresh tokens 6 months after the user authorized the app
+REFRESH_LIFETIME = 182 * 24 * 3600
+# The refresh cookie only goes to the API: the folder of the redirect URI (/api in production)
+API_PATH = urlparse(REDIRECT_URI).path.rsplit("/", 1)[0] or "/"
+SECURE_COOKIES = REDIRECT_URI.startswith("https")
 
 # Only what the app shows: Personal-tier apps get no data for user-read-email/private
 SCOPES = [
@@ -110,6 +116,52 @@ def list_image(images, min_px=80):
     """Smallest image still sharp in a 40px row on a 2x screen (Spotify's first is 640px)"""
     fits = [i for i in images or [] if (i.get("width") or 0) >= min_px]
     return min(fits, key=lambda i: i["width"])["url"] if fits else first_image(images)
+
+
+def spotify_token(data: dict):
+    """POST to Spotify's token endpoint with the app's credentials"""
+    auth_string = base64.b64encode(f"{CLIENT_ID}:{CLIENT_SECRET}".encode()).decode()
+    return requests.post(
+        TOKEN_URL,
+        headers={
+            "Authorization": f"Basic {auth_string}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        data=data,
+        timeout=SPOTIFY_TIMEOUT,
+    )
+
+
+def session_token(tokens: dict) -> str:
+    """Short-lived session JWT the frontend sends as a Bearer token"""
+    return jwt.encode(
+        {
+            "access_token": tokens["access_token"],
+            "exp": time.time() + tokens["expires_in"],
+        },
+        SECRET_KEY,
+        algorithm="HS256",
+    )
+
+
+def set_refresh_cookie(response, refresh_token: str, auth_time: float):
+    # httponly: page scripts never see the refresh token; signed so it cannot be swapped
+    value = jwt.encode({"rt": refresh_token, "auth_time": auth_time}, SECRET_KEY, algorithm="HS256")
+    response.set_cookie(
+        REFRESH_COOKIE,
+        value,
+        max_age=max(0, int(auth_time + REFRESH_LIFETIME - time.time())),
+        path=API_PATH,
+        httponly=True,
+        secure=SECURE_COOKIES,
+        samesite="lax",
+    )
+
+
+def clear_refresh_cookie(response):
+    response.delete_cookie(
+        REFRESH_COOKIE, path=API_PATH, httponly=True, secure=SECURE_COOKIES, samesite="lax"
+    )
 
 
 def frontend_redirect(**params):
@@ -177,22 +229,13 @@ def callback(
     if not code:
         return frontend_redirect(error="no_code")
 
-    auth_string = base64.b64encode(f"{CLIENT_ID}:{CLIENT_SECRET}".encode()).decode()
-
-    headers = {
-        "Authorization": f"Basic {auth_string}",
-        "Content-Type": "application/x-www-form-urlencoded",
-    }
-
-    data = {
-        "grant_type": "authorization_code",
-        "code": code,
-        "redirect_uri": REDIRECT_URI,
-    }
-
     try:
-        r = requests.post(
-            TOKEN_URL, headers=headers, data=data, timeout=SPOTIFY_TIMEOUT
+        r = spotify_token(
+            {
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": REDIRECT_URI,
+            }
         )
 
         if r.status_code != 200:
@@ -200,23 +243,57 @@ def callback(
 
         tokens = r.json()
 
-        # The refresh token is not stored: it is never used and the JWT payload is readable
-        jwt_token = jwt.encode(
-            {
-                "access_token": tokens["access_token"],
-                "exp": time.time() + tokens["expires_in"],
-            },
-            SECRET_KEY,
-            algorithm="HS256",
-        )
-
         # Token goes in the URL fragment, which browsers never send to servers or logs
         response = RedirectResponse(
-            url=f"{FRONTEND_URL}/auth#token={jwt_token}", status_code=303
+            url=f"{FRONTEND_URL}/auth#token={session_token(tokens)}", status_code=303
         )
+        if tokens.get("refresh_token"):
+            set_refresh_cookie(response, tokens["refresh_token"], time.time())
     except Exception:
         response = frontend_redirect(error="server_error")
     response.delete_cookie(STATE_COOKIE)
+    return response
+
+
+@app.post("/refresh")
+def refresh(request: Request):
+    """Swap the refresh cookie for a new session token"""
+    try:
+        saved = jwt.decode(
+            request.cookies.get(REFRESH_COOKIE, ""), SECRET_KEY, algorithms=["HS256"]
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Login expired")
+
+    try:
+        r = spotify_token({"grant_type": "refresh_token", "refresh_token": saved["rt"]})
+    except requests.RequestException:
+        raise HTTPException(status_code=502, detail="Spotify API unreachable")
+
+    # invalid_grant: access removed by the user, or 6 months since login
+    if r.status_code in (400, 401):
+        response = JSONResponse(
+            status_code=401, content=create_response(status="error", message="Login expired")
+        )
+        clear_refresh_cookie(response)
+        return response
+    if r.status_code != 200:
+        raise HTTPException(status_code=502, detail="Spotify token refresh failed")
+
+    tokens = r.json()
+    response = JSONResponse(
+        create_response(message="Session renewed", data={"token": session_token(tokens)})
+    )
+    # Spotify may send a new refresh token; the 6-month clock still runs from the first login
+    set_refresh_cookie(response, tokens.get("refresh_token", saved["rt"]), saved["auth_time"])
+    return response
+
+
+@app.post("/logout")
+def logout():
+    """Delete the refresh cookie so the browser cannot renew the session"""
+    response = JSONResponse(create_response(message="Logged out"))
+    clear_refresh_cookie(response)
     return response
 
 

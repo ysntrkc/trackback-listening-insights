@@ -36,9 +36,10 @@ export const Privacy = () => (
       </li>
       <li>
         <strong>In your browser:</strong> a session token in local storage. It holds the access
-        token Spotify gives TrackBack and expires within 1 hour. Pages you open are kept in session
-        storage for up to 5 minutes so they load faster. Logging out deletes both, and closing the
-        tab deletes the cached pages.
+        token Spotify gives TrackBack and expires within 1 hour. A login cookie lets TrackBack get
+        a new session token without asking you to log in again (see Cookies). Pages you open are
+        kept in session storage for up to 5 minutes so they load faster. Logging out deletes all
+        three, and closing the tab deletes the cached pages.
       </li>
       <li>
         <strong>Server logs:</strong> the web server records each request (IP address, time, page or
@@ -55,11 +56,21 @@ export const Privacy = () => (
     </p>
 
     <h2>Cookies</h2>
+    <p>TrackBack sets two cookies, both needed for logging in:</p>
+    <ul>
+      <li>
+        <code>oauth_state</code> protects the login against forgery. It expires after 10 minutes.
+      </li>
+      <li>
+        <code>refresh</code> keeps you logged in. It holds the refresh token Spotify gives
+        TrackBack, only the server can read it, and it expires 6 months after you logged in, which
+        is Spotify's limit. Logging out deletes it.
+      </li>
+    </ul>
     <p>
-      TrackBack sets one cookie, <code>oauth_state</code>, while you log in. It protects the login
-      against forgery and expires after 10 minutes. No third party can place cookies through
-      TrackBack. You can block or delete cookies in your browser settings; without this cookie,
-      logging in does not work.
+      No third party can place cookies through TrackBack. You can block or delete cookies in your
+      browser settings: without them, logging in does not work, and deleting <code>refresh</code>
+      logs you out.
     </p>
 
     <h2>How to disconnect</h2>

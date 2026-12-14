@@ -54,6 +54,24 @@ const handleResponse = async (response) => {
   throw new Error(data.message || 'Something went wrong');
 };
 
+// One renewal at a time: the three lists load together and would each get a 401
+let renewing = null;
+
+// Swaps the httpOnly refresh cookie for a new session token: 'ok', 'expired' or 'error'
+const renewSession = () => {
+  renewing ??= fetch(`${BACKEND_URL}/refresh`, { method: 'POST', credentials: 'include' })
+    .then(async (response) => {
+      if (response.status === 401) return 'expired';
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.data?.token) return 'error';
+      localStorage.setItem('auth_token', body.data.token);
+      return 'ok';
+    })
+    .catch(() => 'error')
+    .finally(() => { renewing = null; });
+  return renewing;
+};
+
 const getAuthHeaders = () => {
   const token = localStorage.getItem('auth_token');
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -70,9 +88,20 @@ export const api = {
       return cachedData.data;
     }
 
-    const response = await fetch(`${BACKEND_URL}${url}`, { headers: getAuthHeaders() });
+    const send = () => fetch(`${BACKEND_URL}${url}`, { headers: getAuthHeaders() });
+    let response = await send();
+    if (response.status === 401) {
+      const renewal = await renewSession();
+      if (renewal === 'ok') response = await send();
+      // Spotify or our server is down: keep the login, let the user retry
+      else if (renewal === 'error') throw new Error('Could not renew your session. Try again in a minute.');
+    }
     const data = await handleResponse(response);
     saveToSessionStorage(cacheKey, data);
     return data;
   },
+
+  // Deletes the refresh cookie; the caller clears the rest of the session
+  logout: () =>
+    fetch(`${BACKEND_URL}/logout`, { method: 'POST', credentials: 'include' }).catch(() => {}),
 };
