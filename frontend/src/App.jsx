@@ -2,8 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import Login from './components/Login';
 import Profile from './components/Profile';
-import TopTracks from './components/TopTracks';
-import TopArtists from './components/TopArtists';
+import TopList from './components/TopList';
 import Navigation from './components/Navigation';
 import Loading from './components/Loading';
 import AuthCallback from './components/AuthCallback';
@@ -36,8 +35,8 @@ function App() {
           {/* Regular app routes */}
           {isLoggedIn ? (
             <>
-              <Route path="/top-tracks" element={<TopTracks />} />
-              <Route path="/top-artists" element={<TopArtists />} />
+              <Route path="/top-tracks" element={<TopList kind="tracks" />} />
+              <Route path="/top-artists" element={<TopList kind="artists" />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="*" element={<Navigate to="/top-tracks" replace />} />
             </>

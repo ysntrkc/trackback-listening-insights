@@ -1,6 +1,6 @@
 import React from 'react';
 
-const RANGES = [
+export const RANGES = [
   ['short_term', 'Last 4 weeks'],
   ['medium_term', 'Last 6 months'],
   ['long_term', 'Last year'],

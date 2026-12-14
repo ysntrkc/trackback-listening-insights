@@ -106,6 +106,12 @@ def first_image(images):
     return images[0]["url"] if images else None
 
 
+def list_image(images, min_px=80):
+    """Smallest image still sharp in a 40px row on a 2x screen (Spotify's first is 640px)"""
+    fits = [i for i in images or [] if (i.get("width") or 0) >= min_px]
+    return min(fits, key=lambda i: i["width"])["url"] if fits else first_image(images)
+
+
 def frontend_redirect(**params):
     return RedirectResponse(
         url=f"{FRONTEND_URL}/auth?{urlencode(params)}", status_code=303
@@ -244,14 +250,8 @@ def get_top_tracks(
         track = {
             "name": item["name"],
             "artist": ", ".join([artist["name"] for artist in item["artists"]]),
-            "album": item["album"]["name"],
-            "image": first_image(item["album"]["images"]),
+            "image": list_image(item["album"]["images"]),
             "spotify_url": item["external_urls"]["spotify"],
-            "artist_url": (
-                item["artists"][0]["external_urls"]["spotify"]
-                if item["artists"]
-                else None
-            ),
         }
         tracks.append(track)
 
@@ -276,7 +276,7 @@ def get_top_artists(
     for item in response["items"]:
         artist = {
             "name": item["name"],
-            "image": first_image(item["images"]),
+            "image": list_image(item["images"]),
             "spotify_url": item["external_urls"]["spotify"],
         }
         artists.append(artist)
