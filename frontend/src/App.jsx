@@ -4,11 +4,13 @@ import Login from './components/Login';
 import Profile from './components/Profile';
 import TopList from './components/TopList';
 import NowPlaying from './components/NowPlaying';
+import FileMode from './components/FileMode';
 import Navigation from './components/Navigation';
 import Loading from './components/Loading';
 import AuthCallback from './components/AuthCallback';
 import { Privacy, Terms } from './components/Legal';
 import { useAuth } from './context/AuthContext';
+import { PUBLIC_PATHS } from './utils/api';
 
 function App() {
   const { isLoggedIn, loading } = useAuth();
@@ -18,7 +20,8 @@ function App() {
   const isAuthRoute = location.pathname === '/auth';
   const showNav = isLoggedIn && !isAuthRoute;
 
-  if (loading && !isAuthRoute) {
+  // Public pages do not wait for the login check
+  if (loading && !isAuthRoute && !PUBLIC_PATHS.includes(location.pathname)) {
     return <Loading />;
   }
 
@@ -32,6 +35,8 @@ function App() {
           {/* Legal pages must be readable before login */}
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
+          {/* File mode needs no login: the file never leaves the browser */}
+          <Route path="/file" element={<FileMode />} />
 
           {/* Regular app routes */}
           {isLoggedIn ? (

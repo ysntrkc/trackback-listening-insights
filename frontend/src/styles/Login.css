@@ -52,20 +52,25 @@
   padding: 12px 28px;
 }
 
+.door + .door {
+  margin-top: 20px;
+}
+
+.door-note {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--lead);
+  max-width: 44ch;
+}
+
 .login-legal {
-  margin-top: 16px;
+  margin-top: 24px;
   font-size: 15px;
 }
 
 .login-legal a {
   display: inline-block;
   padding-block: 4px;
-}
-
-.login-note {
-  margin-top: 20px;
-  font-size: 14px;
-  color: var(--lead);
 }
 
 @media (max-width: 480px) {

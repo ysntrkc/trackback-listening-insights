@@ -83,6 +83,16 @@ img {
   background: #F7D54F;
 }
 
+.btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--rule);
+}
+
+.btn-secondary:hover {
+  border-color: var(--ink);
+}
+
 .btn-logout {
   background: transparent;
   color: var(--ink);

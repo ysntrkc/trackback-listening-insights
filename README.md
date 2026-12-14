@@ -2,10 +2,14 @@
 
 See your Spotify listening: what is playing now, your recent plays, and your top tracks and artists over the last 4 weeks, 6 months and year.
 
-Live at **https://trackback.ysntrkc.dev**. Spotify login is invite-only: Spotify's Personal tier allows the app 5 users.
+Live at **https://trackback.ysntrkc.dev**. Two ways in:
+
+- **Upload your Spotify data** (open to everyone): drop the ZIP from Spotify's "Download your data" and your browser reads it. Nothing is uploaded, and no Spotify API call is made.
+- **Log in with Spotify** (invite-only): Spotify's Personal tier allows the app 5 users.
 
 ## Features
 
+- **File mode:** reads Spotify's extended streaming history (or account data) in a Web Worker, keeps only time, length, track, artist, album and link of each play, and holds it in memory until the tab closes. "Try it with made-up data" shows it without a file
 - **Now playing:** the current track, checked every 30 seconds while the tab is visible, and your last 50 plays grouped by day
 - **Top tracks and artists:** last 4 weeks, 6 months and year (Spotify calculates "year" from about 1 year of data); side by side on wide screens
 - **Stays logged in** for up to 6 months, Spotify's limit for refresh tokens
