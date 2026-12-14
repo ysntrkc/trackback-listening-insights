@@ -1,111 +1,109 @@
-.navbar {
-  background-color: rgba(0, 0, 0, 0.8);
-  padding: 15px 0;
+/* No backdrop-filter or transform here: either would trap the fixed tab bar inside the header */
+.topbar {
   position: sticky;
   top: 0;
   z-index: 100;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+  padding-top: env(safe-area-inset-top);
 }
-.nav-container {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+
+.topbar-inner {
   max-width: 1200px;
+  height: var(--bar-h);
   margin: 0 auto;
-  padding: 0 20px;
-}
-.nav-logo a {
-  color: var(--spotify-green);
-  text-decoration: none;
-  font-size: 20px;
-  font-weight: bold;
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 24px;
 }
-.nav-logo i {
-  font-size: 24px;
-}
-.nav-menu {
-  display: flex;
-  list-style: none;
-  gap: 20px;
-}
-.nav-menu li a {
-  color: white;
-  text-decoration: none;
-  font-size: 16px;
-  font-weight: 500;
-  padding: 8px 12px;
-  border-radius: 4px;
+
+.brand {
   display: flex;
   align-items: center;
-}
-.nav-menu li a i.fab.fa-github {
-  font-size: 20px;
-  transition: color 0.2s ease;
-}
-.nav-menu li a:hover i.fab.fa-github {
-  color: var(--spotify-green);
-}
-.nav-menu .nav-link {
-  color: white;
+  gap: 10px;
+  min-height: 44px;
   text-decoration: none;
-  font-size: 16px;
-  font-weight: 500;
-  padding: 8px 16px;
-  border-radius: 20px;
-  background-color: rgba(255, 255, 255, 0.1);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: inline-block;
+  font: 700 26px/1 var(--cond);
 }
-.nav-menu .nav-link.active {
-  color: black;
-  background-color: var(--spotify-green);
+
+.nav-links {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
 }
-.nav-menu li a:hover {
-  color: var(--spotify-green);
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  text-decoration: none;
+  color: var(--lead);
+  font-weight: 700;
 }
-.nav-menu .nav-link:hover {
-  background-color: var(--spotify-green);
-  color: black;
-  transform: scale(1.05);
+
+.nav-link:hover {
+  color: var(--ink);
 }
+
+.nav-link.active {
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--red);
+}
+
 .nav-user {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+
 .user-avatar {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
 }
+
 .username {
-  font-size: 14px;
-  font-weight: 500;
-  display: none;
+  font-size: 15px;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-@media (min-width: 768px) {
+
+@media (max-width: 720px) {
+  .topbar-inner {
+    justify-content: space-between;
+  }
+
   .username {
-    display: inline;
+    display: none;
   }
-}
-@media (max-width: 768px) {
-  .nav-container {
-    flex-direction: column;
-    gap: 15px;
+
+  .nav-links {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    gap: 0;
+    height: calc(var(--tabs-h) + env(safe-area-inset-bottom));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--card);
+    border-top: 1px solid var(--rule);
   }
-  
-  .nav-menu {
-    margin: 10px 0;
-    width: 100%;
+
+  .nav-link {
+    flex: 1;
     justify-content: center;
+    padding: 0 4px;
+    text-align: center;
+    font-size: 15px;
   }
-  
-  .nav-user {
-    width: 100%;
-    justify-content: center;
+
+  .nav-link.active {
+    box-shadow: inset 0 3px 0 var(--red);
   }
 }

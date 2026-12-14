@@ -82,7 +82,7 @@ const Profile = () => {
                 rel="noopener noreferrer"
                 className="profile-link"
               >
-                Open in Spotify <i className="fas fa-external-link-alt" aria-hidden="true"></i>
+                Open in Spotify
               </a>
             </div>
           )}
