@@ -1,36 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { api } from '../utils/api';
+import React from 'react';
+import { useTopItems } from '../utils/useTopItems';
 import Loading from './Loading';
 import TimeRangeSelector from './TimeRangeSelector';
 import '../styles/TopItems.css';
 
 const TopArtists = () => {
-  const [artists, setArtists] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [timeRange, setTimeRange] = useState('medium_term');
-
-  useEffect(() => {
-    let ignore = false;
-    const fetchTopArtists = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await api.get('/top-artists', {
-          time_range: timeRange,
-          limit: 50
-        });
-        if (!ignore) setArtists(response.data.artists || []);
-      } catch (error) {
-        if (!ignore) setError(error.message || 'Failed to fetch top artists');
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    fetchTopArtists();
-    return () => { ignore = true; };
-  }, [timeRange]);
+  const { items: artists, loading, error, timeRange, setTimeRange } = useTopItems('/top-artists', 'artists');
 
   return (
     <div className="top-items-container">
