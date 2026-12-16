@@ -13,7 +13,7 @@ Live at **https://trackback.ysntrkc.dev**. Two ways in:
 - **Now playing:** the current track, checked every 30 seconds while the tab is visible, and your last 50 plays grouped by day
 - **Top tracks and artists:** last 4 weeks, 6 months and year (Spotify calculates "year" from about 1 year of data); side by side on wide screens. A top-50 track list can be saved as a private playlist
 - **Stays logged in** for up to 6 months, Spotify's limit for refresh tokens
-- **Phone and desktop:** bottom tab bar on phones, top bar on wide screens, light and dark theme
+- **Phone and desktop:** tabs in a second header row on phones, one-row top bar on wide screens, light and dark theme
 - **Private by design:** no database, no analytics, no trackers. Besides TrackBack itself, your browser only talks to Spotify, which serves the cover art and profile pictures; fonts are self-hosted. The privacy policy and terms of use are in the app
 
 ## Project Structure

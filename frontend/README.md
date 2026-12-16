@@ -6,7 +6,7 @@ A React-based frontend for the TrackBack Listening Insights application, built w
 
 - Now playing page with recent plays, refreshed while the tab is visible
 - Top tracks and artists for three time ranges (side by side from 1024px)
-- Responsive layout: bottom tab bar on phones, top bar on wide screens
+- Responsive layout: tabs in a second header row on phones, one-row top bar on wide screens
 - Light and dark theme from the system setting; self-hosted fonts
 - Privacy policy and terms of use pages, readable before login
 
@@ -52,7 +52,7 @@ npm run build
 - `TopList.jsx` - Top tracks or artists, one list or three ranges side by side
 - `Legal.jsx` - Privacy policy and terms of use
 - `SpotifyAttribution.jsx` - Spotify's official logo next to Spotify data
-- `Navigation.jsx` - Top bar on wide screens, bottom tab bar on phones
+- `Navigation.jsx` - One-row top bar on wide screens, tabs in a second header row on phones
 - `Loading.jsx` - Loading spinner
 - `AuthCallback.jsx` - Stores the login token returned by the backend
 - `TimeRangeSelector.jsx` - Time range buttons shared by both top lists
@@ -96,7 +96,7 @@ uv run tests/rendered_fonts.py
 It checks the fonts Chromium actually uses for both `İ` (U+0130) and `I` + U+0307 in
 Top Tracks, Top Artists, Now Playing, and Profile.
 
-### Diagnosing a hidden mobile tab bar
+### Diagnosing mobile viewport sizes
 
 Open `/file?vvdebug=1` in the affected browser and select **Try it with made-up
 data**. At the top of the summary, capture a screenshot with the browser bars
@@ -105,7 +105,7 @@ upload is needed. The readout stays enabled during in-app navigation until a
 full page load without `vvdebug=1`.
 
 The readout shows layout and visual viewport sizes, measured `100dvh` and
-`100svh` heights, and the tab bar's bounds, all in CSS pixels. The readout
+`100svh` heights, and the tabs' bounds, all in CSS pixels. The readout
 stays on the device; it does not send measurements anywhere or move the tabs.
 Test it locally with `uv run tests/viewport_debug.py` (requires the same
 Playwright Chromium installation as the font test above).

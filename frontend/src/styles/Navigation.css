@@ -1,4 +1,4 @@
-/* No backdrop-filter or transform here: either would trap the fixed tab bar inside the header */
+/* Keep this header free of transform and backdrop-filter: they change how sticky and fixed descendants behave */
 .topbar {
   position: sticky;
   top: 0;
@@ -73,9 +73,24 @@
   white-space: nowrap;
 }
 
+/* Phones: the tabs become a second row of the header, full width */
 @media (max-width: 720px) {
   .topbar-inner {
+    height: auto;
+    padding: 0;
+    gap: 0;
+    flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  .brand {
+    height: var(--bar-h);
+    padding-left: max(16px, env(safe-area-inset-left));
+  }
+
+  .nav-user {
+    height: var(--bar-h);
+    padding-right: max(16px, env(safe-area-inset-right));
   }
 
   .username {
@@ -83,16 +98,11 @@
   }
 
   .nav-links {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    order: 1;
+    flex: 0 0 100%;
     margin: 0;
     gap: 0;
-    height: calc(var(--tabs-h) + env(safe-area-inset-bottom));
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: var(--card);
-    border-top: 1px solid var(--rule);
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
 
   .nav-link {
@@ -100,10 +110,14 @@
     justify-content: center;
     padding: 0 4px;
     text-align: center;
+    white-space: nowrap;
     font-size: 15px;
   }
+}
 
-  .nav-link.active {
-    box-shadow: inset 0 3px 0 var(--red);
+/* "Top tracks" and "Top artists" nearly touch at 15px on the narrowest phones */
+@media (max-width: 380px) {
+  .nav-link {
+    font-size: 14px;
   }
 }

@@ -35,7 +35,7 @@ function App() {
   }
 
   return (
-    <div className={`app${showNav ? ' has-tabs' : ''}`}>
+    <div className="app">
       {showNav && <Navigation file={fileNav} />}
       <div className="container">
         <Routes>
