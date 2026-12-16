@@ -43,7 +43,7 @@ def check_viewport_debug(url):
         expect(page).to_have_url(f"{url}/file/tracks")
         expect(debug).to_be_visible()
         expect(page.locator(".rank-list li")).to_have_count(50)
-        assert nav.bounding_box() == normal_nav, "The readout moved the tab bar"
+        assert nav.bounding_box() == normal_nav, "The readout moved the tabs"
 
         def check_metrics():
             measurements = page.evaluate("""() => {
@@ -80,8 +80,19 @@ def check_viewport_debug(url):
         check_metrics()
         assert debug.inner_text() != initial_text, "Viewport resize did not update the readout"
         page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        header = page.locator("header.topbar")
+        header_box = header.bounding_box()
+        nav_box = nav.bounding_box()
+        assert header_box["y"] == 0, "The header did not stay at the top"
+        assert header_box["y"] < nav_box["y"] and (
+            nav_box["y"] + nav_box["height"] <= header_box["y"] + header_box["height"]
+        ), "The tabs are not inside the header"
+        links = [link.bounding_box() for link in nav.get_by_role("link").all()]
+        assert len({box["y"] for box in links}) == 1, "The tabs wrap onto several rows"
+        assert all(box["height"] >= 44 for box in links)
         last_row = page.locator(".rank-list li").last.bounding_box()
-        assert last_row["y"] + last_row["height"] <= nav.bounding_box()["y"]
+        assert last_row["y"] >= header_box["y"] + header_box["height"], "The last row is under the header"
+        assert last_row["y"] + last_row["height"] <= page.evaluate("innerHeight")
         nav.get_by_role("link", name="Artists").tap()
         expect(page).to_have_url(f"{url}/file/artists")
         assert not errors, errors
@@ -98,7 +109,7 @@ def check_viewport_debug(url):
         expect(debug).to_contain_text("100svh:")
         expect(debug).to_contain_text("layout − visual bottom: —")
 
-    print("Viewport readout: opt-in only, live metrics, unchanged mobile tabs and unsupported API fallback")
+    print("Viewport readout: opt-in only, live metrics, tabs in the sticky header and unsupported API fallback")
 
 
 if __name__ == "__main__":

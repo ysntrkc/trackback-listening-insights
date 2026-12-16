@@ -31,7 +31,7 @@ const Navigation = ({ file = false }) => {
           <span>TrackBack</span>
         </Link>
 
-        {/* One nav: a row in the top bar on wide screens, a bottom tab bar on phones */}
+        {/* One nav: one row with the logo on wide screens, a second full-width row on phones */}
         <nav className="nav-links" aria-label="Main">
           {(file ? FILE_LINKS : LINKS).map(([to, label]) => (
             <NavLink key={to} to={to} end className="nav-link">{label}</NavLink>
