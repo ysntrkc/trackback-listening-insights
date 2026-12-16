@@ -76,6 +76,26 @@ The application uses React Context for:
 2. Run the frontend in development mode
 3. Access the app at http://localhost:5173
 
+### Font coverage
+
+The full WOFF2 faces in `public/fonts/` keep the base letter and combining mark in
+the same font. They are direct WOFF2 conversions (no subsetting) of the Google Fonts
+sources for [Atkinson Hyperlegible Next (variable)](https://github.com/google/fonts/tree/66eef70728ca29f28c31cdc5e7947f2c2de73e8d/ofl/atkinsonhyperlegiblenext)
+and [Barlow Condensed (SemiBold and Bold)](https://github.com/google/fonts/tree/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlowcondensed).
+Use `fonttools ttLib.woff2 compress input.ttf -o output.woff2` with `fonttools[woff]`
+to regenerate them.
+
+With the frontend running at http://localhost:5173, run the rendered-font regression
+test (it uses made-up API responses and does not need the backend):
+
+```bash
+uv run --with playwright==1.66.0 playwright install chromium --only-shell
+uv run tests/rendered_fonts.py
+```
+
+It checks the fonts Chromium actually uses for both `İ` (U+0130) and `I` + U+0307 in
+Top Tracks, Top Artists, Now Playing, and Profile.
+
 ## Troubleshooting
 
 1. If login fails:
