@@ -96,6 +96,20 @@ uv run tests/rendered_fonts.py
 It checks the fonts Chromium actually uses for both `İ` (U+0130) and `I` + U+0307 in
 Top Tracks, Top Artists, Now Playing, and Profile.
 
+### Diagnosing a hidden mobile tab bar
+
+Open `/file?vvdebug=1` in the affected browser and select **Try it with made-up
+data**. At the top of the summary, capture a screenshot with the browser bars
+visible. Swipe up to hide them and take another screenshot. No login or file
+upload is needed. The readout stays enabled during in-app navigation until a
+full page load without `vvdebug=1`.
+
+The readout shows layout and visual viewport sizes, measured `100dvh` and
+`100svh` heights, and the tab bar's bounds, all in CSS pixels. The readout
+stays on the device; it does not send measurements anywhere or move the tabs.
+Test it locally with `uv run tests/viewport_debug.py` (requires the same
+Playwright Chromium installation as the font test above).
+
 ## Troubleshooting
 
 1. If login fails:

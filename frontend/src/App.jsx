@@ -14,6 +14,11 @@ import { useFile } from './context/FileContext';
 import { FileTop, Years } from './components/FileViews';
 import { isPublicPath } from './utils/api';
 
+// Keep the opt-in for this page load, even after following an in-app link.
+const ViewportDebug = new URLSearchParams(window.location.search).get('vvdebug') === '1'
+  ? React.lazy(() => import('./components/ViewportDebug'))
+  : null;
+
 function App() {
   const { isLoggedIn, loading } = useAuth();
   const location = useLocation();
@@ -67,6 +72,11 @@ function App() {
           Source code on GitHub
         </a>
       </footer>
+      {ViewportDebug && (
+        <React.Suspense fallback={null}>
+          <ViewportDebug showNav={showNav} />
+        </React.Suspense>
+      )}
     </div>
   );
 }
