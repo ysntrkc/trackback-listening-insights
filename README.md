@@ -44,7 +44,7 @@ Live at **https://trackback.ysntrkc.dev**. Two ways in:
 
 4. Visit `http://localhost:5173` to use the application
 
-Backend tests: `pip install pytest "httpx<0.28"`, then `pytest` in `backend/`.
+Backend tests: `pip install pytest "httpx<0.28"`, then `pytest` in `backend/`. Frontend tests: `npm test` in `frontend/`. The CI workflow (`.github/workflows/ci.yml`) runs both, plus the production build, on every pull request.
 
 ## Working with Spotify data
 
@@ -56,7 +56,7 @@ The app requests only the scopes it shows data for (`user-top-read`, `user-read-
 
 Production runs at https://trackback.ysntrkc.dev on a single Ubuntu server: nginx serves the built frontend and proxies `/api/` to the FastAPI backend (systemd service `spotify-backend`).
 
-Every merge to `main` deploys itself: the Deploy workflow (`.github/workflows/deploy.yml`) connects over SSH with a key that the server allows to run only `git pull` and `scripts/deploy.sh`. To deploy again without a merge, run the workflow by hand from the Actions tab.
+Every merge to `main` deploys itself, unless it only changes Markdown files, the license or the CI workflow: the Deploy workflow (`.github/workflows/deploy.yml`) connects over SSH with a key that the server allows to run only `git pull` and `scripts/deploy.sh`. To deploy again without a merge, run the workflow by hand from the Actions tab.
 
 ## Tech Stack
 

@@ -1,4 +1,5 @@
-# Deploys main to the production server after every merge.
+# Deploys main to the production server after every merge, except merges that
+# only change files the live site does not use.
 # The server only lets this key run one command: git pull, then scripts/deploy.sh
 # (set in ~/.ssh/authorized_keys with restrict,command="...").
 name: Deploy
@@ -6,6 +7,10 @@ name: Deploy
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - LICENSE
+      - .github/workflows/ci.yml
   workflow_dispatch:
 
 # One deploy at a time; a newer merge waits for the running one
@@ -34,6 +39,7 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes ubuntu@trackback.ysntrkc.dev deploy
 
       - name: Check the live site
+        # Retries cover a short 502 while the backend restarts
         run: |
-          curl -fsS -o /dev/null https://trackback.ysntrkc.dev/
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://trackback.ysntrkc.dev/api/refresh)" = 401
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors --max-time 20 -o /dev/null https://trackback.ysntrkc.dev/
+          test "$(curl -s --retry 5 --retry-delay 3 --retry-connrefused --max-time 20 -o /dev/null -w '%{http_code}' -X POST https://trackback.ysntrkc.dev/api/refresh)" = 401
